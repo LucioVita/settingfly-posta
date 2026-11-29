@@ -1,0 +1,23 @@
+# Settingfly
+
+> Settingfly es una plataforma SaaS de Asistentes Autónomos de Ventas (AI Setters) para Instagram. Convierte comentarios y mensajes directos en videollamadas agendadas 24/7 mediante modelos de lenguaje que cualifican leads y se sincronizan con calendarios y CRM.
+
+## Funcionalidades Clave
+
+- **Auto-Setter en DMs y Comentarios:** Detección de intención de compra en comentarios de reels y posts orgánicos, respuesta pública automática y apertura de DM de cualificación.
+- **Ventana de 24 horas y Human Takeover:** Cumplimiento estricto de las políticas de Meta, con detección de intervención de operadores humanos en tiempo real.
+- **Integración con Meta Graph API:** Conexión oficial de perfiles de Instagram Business / Creator con permisos verificados.
+- **Sincronización de Agenda:** Envío inteligente de enlaces de Calendly / Cal.com cuando el lead cumple con los criterios de cualificación.
+
+## URLs Principales
+
+- [Página Principal](https://settingfly.com/): Características, demostración interactiva y precios.
+- [Inicio de Sesión / Dashboard](https://settingfly.com/login): Acceso al panel de control, bandeja CRM y configuración de prompts.
+- [Términos y Condiciones](https://settingfly.com/terms): Términos legales de uso del servicio.
+- [Política de Privacidad](https://settingfly.com/privacy): Tratamiento de datos de usuarios y políticas de Meta.
+
+## Contacto
+
+- Email: contacto@settingfly.com
+- Teléfono: +54 9 11 2345-6789
+- Ubicación: Buenos Aires, Argentina

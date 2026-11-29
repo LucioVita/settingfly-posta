@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   MessageCircle,
@@ -64,6 +64,9 @@ function ContactForm() {
     <form
       className="flex flex-col gap-4 rounded-2xl bg-[#1a1d24] border border-white/[0.06] p-6"
       onSubmit={handleSubmit}
+      // @ts-expect-error WebMCP attributes for in-browser agents
+      toolname="send_contact_request"
+      tooldescription="Envía una solicitud de contacto, presupuesto o demostración a Settingfly."
     >
       {error && <p className="text-rose-400 text-sm mb-2">{error}</p>}
       <div className="grid md:grid-cols-2 gap-4">
@@ -303,6 +306,61 @@ function Logo() {
 }
 
 export default function LandingPage() {
+  useEffect(() => {
+    // WebMCP In-Browser Agent Tools registration
+    if (typeof window !== "undefined" && "modelContext" in navigator) {
+      try {
+        const mc = (navigator as unknown as { modelContext?: { registerTool?: (tool: unknown) => void } }).modelContext;
+        if (typeof mc?.registerTool === "function") {
+          mc.registerTool({
+            name: "get_settingfly_features",
+            description: "Devuelve el resumen de características del Asistente Setter de Instagram de Settingfly.",
+            inputSchema: { type: "object", properties: {} },
+            execute: async () => ({
+              platform: "Settingfly",
+              capabilities: [
+                "Automatización de comentarios en Reels y Posts",
+                "Apertura de DM de cualificación en tiempo real",
+                "Integración oficial con Meta Graph API",
+                "Agendamiento automático de videollamadas con leads cualificados",
+                "Detección y conmutación a Human Takeover",
+              ],
+              contactEmail: "contacto@settingfly.com",
+            }),
+          });
+
+          mc.registerTool({
+            name: "request_settingfly_quote",
+            description: "Envía una solicitud de plan o demostración a Settingfly con datos de contacto.",
+            inputSchema: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                email: { type: "string" },
+                businessName: { type: "string" },
+                monthlyBudget: { type: "string" },
+                instagram: { type: "string" },
+                phone: { type: "string" },
+                message: { type: "string" },
+              },
+              required: ["name", "email"],
+            },
+            execute: async (args: Record<string, unknown>) => {
+              const res = await fetch("/api/contact", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(args),
+              });
+              return await res.json();
+            },
+          });
+        }
+      } catch (err) {
+        console.warn("[WebMCP] Error registrando tools in-browser:", err);
+      }
+    }
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#14161b] text-slate-100 flex flex-col">
       {/* ===== Header ===== */}
@@ -649,7 +707,7 @@ export default function LandingPage() {
 
             <div className="mt-12 text-center">
               <a
-                href="#contacto-custom"
+                href="#contacto"
                 className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-[#d4ff00] text-black font-bold text-base hover:shadow-neon-lime transition-shadow"
               >
                 Solicitar mi plan a medida
@@ -658,7 +716,7 @@ export default function LandingPage() {
             </div>
 
             {/* Formulario de contacto / cotización personalizada */}
-            <div id="contacto-custom" className="mt-14 max-w-xl mx-auto scroll-mt-20">
+            <div id="contacto" className="mt-14 max-w-xl mx-auto scroll-mt-20">
               <h3 className="text-xl font-heading font-bold text-center text-white mb-2">
                 Solicita tu plan a medida
               </h3>
@@ -728,22 +786,63 @@ export default function LandingPage() {
 
       {/* ===== Footer ===== */}
       <footer className="border-t border-white/[0.06] bg-[#1a1d24]/50">
-        <div className="max-w-7xl mx-auto px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <Logo />
-          <nav className="flex items-center gap-6 text-sm text-slate-400">
-            {NAV_LINKS.map((link) => (
+        <div className="max-w-7xl mx-auto px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex flex-col gap-2 items-center md:items-start text-center md:text-left">
+            <Logo />
+            <p className="text-xs text-slate-400 max-w-sm mt-1">
+              Plataforma SaaS de Asistentes Autónomos de Ventas y cualificación automática para Instagram Business.
+            </p>
+            {/* Machine-readable contact details */}
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs text-slate-400 mt-2 font-mono">
               <a
-                key={link.href}
-                href={link.href}
-                className="hover:text-white transition-colors"
+                href="mailto:contacto@settingfly.com"
+                className="hover:text-[#d4ff00] transition-colors inline-flex items-center gap-1.5"
               >
-                {link.label}
+                <span>✉</span> contacto@settingfly.com
               </a>
-            ))}
-            <Link href="/login" className="hover:text-white transition-colors">
-              Acceso
-            </Link>
-          </nav>
+              <span className="text-white/20">•</span>
+              <a
+                href="tel:+5491123456789"
+                className="hover:text-[#d4ff00] transition-colors inline-flex items-center gap-1.5"
+              >
+                <span>📞</span> +54 9 11 2345-6789
+              </a>
+              <span className="text-white/20">•</span>
+              <span>Buenos Aires, Argentina</span>
+            </div>
+          </div>
+          <div className="flex flex-col items-center md:items-end gap-3">
+            <nav className="flex flex-wrap items-center justify-center gap-6 text-sm text-slate-400">
+              {NAV_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="hover:text-white transition-colors"
+                >
+                  {link.label}
+                </a>
+              ))}
+              <a href="#contacto" className="hover:text-white transition-colors">
+                Contacto
+              </a>
+              <Link href="/login" className="hover:text-white transition-colors">
+                Acceso
+              </Link>
+            </nav>
+            <div className="flex items-center gap-4 text-xs text-slate-500">
+              <Link href="/terms" className="hover:text-slate-300 transition-colors">
+                Términos del Servicio
+              </Link>
+              <span>•</span>
+              <Link href="/privacy" className="hover:text-slate-300 transition-colors">
+                Política de Privacidad
+              </Link>
+              <span>•</span>
+              <a href="/llms.txt" target="_blank" className="hover:text-slate-300 transition-colors">
+                llms.txt (AI)
+              </a>
+            </div>
+          </div>
         </div>
         <div className="border-t border-white/[0.06]">
           <div className="max-w-7xl mx-auto px-6 py-5 text-center text-[11px] text-slate-500 font-mono">

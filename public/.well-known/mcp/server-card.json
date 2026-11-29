@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/mcp-server-card.json",
+  "name": "Settingfly AI Setter Server",
+  "version": "1.0.0",
+  "description": "Model Context Protocol (MCP) server card for Settingfly sales automation and Instagram setter agents.",
+  "endpoint": "https://settingfly.com/api/mcp",
+  "capabilities": {
+    "tools": true,
+    "resources": true,
+    "prompts": true
+  },
+  "tools": [
+    {
+      "name": "get_business_info",
+      "description": "Devuelve información del negocio, propuesta de valor y planes de Settingfly."
+    },
+    {
+      "name": "qualify_lead",
+      "description": "Evalúa un prospecto para determinar si está listo para agendar videollamada."
+    }
+  ],
+  "contact": {
+    "email": "contacto@settingfly.com",
+    "url": "https://settingfly.com"
+  }
+}

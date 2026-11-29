@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /dashboard/
+Disallow: /crm/
+
+# Content-Signal directive stating how content may be used
+Content-Signal: search=yes, ai-train=no
+
+Sitemap: https://settingfly.com/sitemap.xml
