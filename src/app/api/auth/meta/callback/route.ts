@@ -213,17 +213,35 @@ export async function GET(request: Request) {
 
       const pageToken = page.access_token || longUserToken;
 
+      // Sin esta suscripción Meta no entrega los webhooks reales de Instagram (comentarios y DMs)
+      // de esta cuenta. Requiere pages_manage_metadata; `feed` es el campo que ese permiso habilita.
+      let subscribeError: string | null = null;
       try {
-        await fetch(`${GRAPH}/${page.id}/subscribed_apps`, {
+        const subRes = await fetch(`${GRAPH}/${page.id}/subscribed_apps`, {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({
-            subscribed_fields: "messages,messaging_postbacks,feed",
+            subscribed_fields: "feed",
             access_token: pageToken,
           }),
         });
+        const subData = (await subRes.json().catch(() => null)) as
+          | { success?: boolean; error?: { message?: string } }
+          | null;
+        if (!subRes.ok || !subData?.success) {
+          subscribeError = subData?.error?.message || `HTTP ${subRes.status}`;
+        }
       } catch (subErr) {
-        console.warn(`No se pudo auto-suscribir la página ${page.id}:`, subErr);
+        subscribeError = subErr instanceof Error ? subErr.message : "Error de red";
+      }
+
+      if (subscribeError) {
+        console.error(`[Meta callback] No se pudo suscribir la página ${page.id}:`, subscribeError);
+        return NextResponse.redirect(
+          `${appUrl}/dashboard?meta_error=${encodeURIComponent(
+            `Conectamos tu cuenta pero no pudimos activar la recepción de mensajes y comentarios (${subscribeError}). Volvé a conectar y aceptá todos los permisos.`
+          )}`
+        );
       }
 
       const expiresAt = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000);
