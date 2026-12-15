@@ -56,6 +56,25 @@ interface IgComment {
   replies?: { data?: IgComment[] };
 }
 
+// Instagram deja de devolver un comentario en /comments cuando se oculta. Guardamos los que
+// ocultamos desde Settingfly (por publicación) para poder mostrarlos y volver a hacerlos visibles.
+const HIDDEN_KEY = "sf_hidden_comments";
+type HiddenStore = Record<string, IgComment[]>;
+const readHidden = (): HiddenStore => {
+  try {
+    return JSON.parse(localStorage.getItem(HIDDEN_KEY) || "{}") as HiddenStore;
+  } catch {
+    return {};
+  }
+};
+const writeHidden = (store: HiddenStore) => {
+  try {
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(store));
+  } catch {
+    // Almacenamiento no disponible: solo se pierde la lista local.
+  }
+};
+
 const fmtDate = (iso?: string) =>
   iso ? new Date(iso).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "";
 
@@ -105,7 +124,10 @@ export default function PostsAndComments() {
       const res = await fetch(`/api/instagram/comments?mediaId=${mediaId}`, { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "No se pudieron cargar los comentarios.");
-      setComments(data.comments ?? []);
+      const fetched: IgComment[] = data.comments ?? [];
+      const known = new Set(fetched.map((c) => c.id));
+      const hiddenHere = (readHidden()[mediaId] ?? []).filter((c) => !known.has(c.id));
+      setComments([...fetched, ...hiddenHere.map((c) => ({ ...c, hidden: true }))]);
     } catch (err) {
       flash(err instanceof Error ? err.message : "Error al cargar comentarios.", "error");
       setComments([]);
@@ -184,8 +206,21 @@ export default function PostsAndComments() {
     }
   };
 
-  const toggleHide = (c: IgComment) =>
-    call(
+  const rememberHidden = (c: IgComment, hidden: boolean) => {
+    if (!selected) return;
+    const store = readHidden();
+    const list = (store[selected.id] ?? []).filter((x) => x.id !== c.id);
+    if (hidden) list.push({ id: c.id, text: c.text, username: c.username, timestamp: c.timestamp, hidden: true });
+    if (list.length) store[selected.id] = list;
+    else delete store[selected.id];
+    writeHidden(store);
+  };
+
+  const toggleHide = async (c: IgComment) => {
+    const willHide = !c.hidden;
+    // Se guarda antes de recargar para que el comentario no desaparezca de la lista.
+    rememberHidden(c, willHide);
+    const ok = await call(
       `hide-${c.id}`,
       "/api/instagram/comments",
       {
@@ -195,9 +230,16 @@ export default function PostsAndComments() {
       },
       c.hidden ? "Comentario visible de nuevo." : "Comentario ocultado."
     );
+    if (!ok) {
+      rememberHidden(c, !willHide);
+      if (selected) await loadComments(selected.id);
+    }
+  };
 
   const remove = (c: IgComment) => {
     if (!confirm("¿Eliminar este comentario de Instagram?")) return;
+    // Se quita de la lista local antes de recargar, para que no reaparezca.
+    rememberHidden(c, false);
     return call(
       `del-${c.id}`,
       `/api/instagram/comments?commentId=${c.id}`,
