@@ -43,8 +43,10 @@ import {
   RefreshCw,
   Eye,
   MessageCircle,
+  Image as ImageIcon,
 } from "lucide-react";
 import InstagramIntegrationBadge from "@/components/InstagramIntegrationBadge";
+import PostsAndComments from "@/components/PostsAndComments";
 
 // Iconos personalizados para Meta Instagram y WhatsApp (estilo ZeroChats)
 function InstagramIcon({ className = "size-4" }: { className?: string }) {
@@ -68,7 +70,7 @@ function WhatsAppIcon({ className = "size-4" }: { className?: string }) {
 export default function App() {
   // Navigation
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"wizard" | "campaigns" | "metrics" | "inbox" | "sandbox">("wizard");
+  const [activeTab, setActiveTab] = useState<"wizard" | "campaigns" | "metrics" | "inbox" | "posts" | "sandbox">("wizard");
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   // Auth state
@@ -1241,6 +1243,18 @@ export default function App() {
             >
               <MessageSquare className={`size-4 ${activeTab === "inbox" ? "text-[#d4ff00]" : "text-slate-400"}`} />
               <span>Bandeja CRM (Inbox)</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("posts")}
+              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition-all font-medium text-xs text-left ${
+                activeTab === "posts"
+                  ? "bg-[#202530] text-white font-semibold border border-[#d4ff00]/40 shadow-[0_0_15px_-3px_rgba(212,255,0,0.15)] ring-1 ring-[#d4ff00]/20"
+                  : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
+              }`}
+            >
+              <ImageIcon className={`size-4 ${activeTab === "posts" ? "text-[#d4ff00]" : "text-slate-400"}`} />
+              <span>Publicaciones y comentarios</span>
             </button>
 
             <button
@@ -2636,6 +2650,9 @@ export default function App() {
               </div>
             </div>
           )}
+
+          {/* VIEW: PUBLICACIONES Y COMENTARIOS */}
+          {activeTab === "posts" && <PostsAndComments />}
 
           {/* VIEW 5: SIMULADOR SANDBOX */}
           {activeTab === "sandbox" && (
