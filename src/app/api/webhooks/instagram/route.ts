@@ -185,6 +185,12 @@ async function handleInstagramComment(
     const commentText = (comment.text || "").toUpperCase().trim();
     const leadUsername = comment.from?.username || "Usuario";
 
+    // Nuestras propias respuestas públicas también llegan como comentarios. Si contienen una
+    // palabra clave (p. ej. "información" contiene "INFO") el bot se respondería a sí mismo en bucle.
+    if (comment.from?.id && String(comment.from.id) === instagramBusinessId) {
+      return;
+    }
+
     // Dedupe: Meta reintenta el webhook y sin esto respondemos dos veces en público.
     const dedupe = await markWebhookEventOnce(eventKey("comment", commentId));
     if (dedupe.duplicate) {
@@ -231,12 +237,13 @@ async function handleInstagramComment(
     }
 
     // Variantes de respuesta pública para rotación anti-spam
-    const businessName = config?.businessName || "Settingfly";
+    // Sin @usuario (suena a bot) y sin palabras clave típicas como "info".
+    const withEmoji = config?.useEmojis !== "nunca";
     const publicReplies = [
-      `¡Hola @${leadUsername}! Te envié todos los detalles de ${businessName} por mensaje privado.`,
-      `¡Listo @${leadUsername}! Revisa tus DMs, te dejé toda la información.`,
-      `¡Te escribí al privado @${leadUsername}! Cualquier consulta avisame.`,
-      `¡Hola @${leadUsername}! Acabo de enviarte un DM con toda la info.`,
+      `¡Te escribí por privado!${withEmoji ? " 📩" : ""}`,
+      `¡Listo, revisá tus mensajes!${withEmoji ? " 🙌" : ""}`,
+      `¡Ahí te mandé un DM!`,
+      `¡Te respondí por mensaje privado!`,
     ];
     const replyText = publicReplies[Math.floor(Math.random() * publicReplies.length)];
 
@@ -260,7 +267,11 @@ async function handleInstagramComment(
 
     // 2. Abrir el DM privado. Instagram exige referenciar el comentario (comment_id),
     //    no el IGSID, y solo lo permite dentro de los 7 días posteriores.
-    const initialDmText = `¡Hola @${leadUsername}! Vi tu comentario en nuestra publicación. ¿Actualmente ya cuentas con un negocio en marcha o estás por comenzar?`;
+    // Usa la primera pregunta de cualificación que el usuario configuró en el wizard.
+    const firstQuestion =
+      config?.qualificationQ1?.trim() ||
+      "¿Ya tenés un negocio en marcha o estás por arrancar?";
+    const initialDmText = `¡Hola! Vi tu comentario en la publicación${withEmoji ? " 🙌" : "."} ${firstQuestion}`;
     await wait(3000);
 
     const privateReply = await sendInstagramPrivateReply({
