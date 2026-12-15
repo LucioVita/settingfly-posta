@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
                 Política de Privacidad de Settingfly
               </h1>
               <p className="text-xs text-slate-400 mt-1">
-                Última actualización: 21 de noviembre de 2026
+                Última actualización: 15 de diciembre de 2026
               </p>
             </div>
           </div>
@@ -67,6 +67,17 @@ export default function PrivacyPolicyPage() {
               <li>Mantener el hilo conversacional temporal para evitar repeticiones y brindar respuestas coherentes.</li>
               <li>Supervisar la salud de la conexión y notificar revocación de permisos o incidencias operativas.</li>
             </ul>
+            <p>
+              Para prestar el servicio trabajamos con los siguientes proveedores (encargados del tratamiento), que solo procesan los datos en nuestro nombre:
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5 text-slate-400">
+              <li>
+                <strong className="text-slate-200">DeepSeek:</strong> recibe el texto de los mensajes y comentarios de la conversación para generar la respuesta del Setter IA. No le enviamos tokens de acceso ni credenciales.
+              </li>
+              <li>
+                <strong className="text-slate-200">Hostinger:</strong> proveedor de hosting donde se ejecuta la aplicación y se almacena la base de datos.
+              </li>
+            </ul>
             <p className="text-xs text-slate-400 italic">
               Settingfly nunca vende, alquila ni comercializa datos personales ni información de conversaciones a terceros ni a plataformas publicitarias.
             </p>
@@ -77,7 +88,10 @@ export default function PrivacyPolicyPage() {
               <ShieldCheck className="size-4 text-emerald-400" /> 3. Seguridad y conservación
             </h2>
             <p>
-              Todos los tokens de acceso de la API de Meta y las claves criptográficas se almacenan con cifrado de grado militar (AES-GCM / SHA-256) en servidores protegidos bajo certificados SSL/TLS.
+              Toda la comunicación con Settingfly y con la API de Meta viaja cifrada mediante HTTPS (TLS). Los tokens de acceso de Meta se guardan en una base de datos de acceso restringido y solo se usan para operar la cuenta que los autorizó. Las contraseñas de los usuarios se almacenan como hash (bcrypt), nunca en texto plano.
+            </p>
+            <p>
+              Conservamos los datos mientras la cuenta de Instagram esté conectada. Al desconectarla, revocar los permisos o solicitar la eliminación, se eliminan los tokens, las cuentas vinculadas y el historial de conversaciones asociado.
             </p>
           </section>
 
@@ -90,10 +104,10 @@ export default function PrivacyPolicyPage() {
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-slate-400">
               <li>
-                <strong className="text-slate-200">Desvinculación automática:</strong> Al eliminar una cuenta de Instagram desde el panel de control de Settingfly o revocar los permisos desde la configuración de Facebook/Instagram, los tokens y datos asociados quedan inmediatamente inactivos y son purgados de la base de datos.
+                <strong className="text-slate-200">Desvinculación automática:</strong> Al eliminar una cuenta de Instagram desde el panel de control de Settingfly se borran la cuenta, su token y sus conversaciones. Si revocás los permisos desde la configuración de Facebook, la cuenta se marca como revocada, se descarta su token y la IA deja de responder.
               </li>
               <li>
-                <strong className="text-slate-200">Endpoint de eliminación de Meta:</strong> Settingfly cuenta con una URL de devolución de llamada para eliminación de datos accesible en{" "}
+                <strong className="text-slate-200">Solicitud desde Facebook:</strong> en Facebook → Configuración → Integraciones comerciales → Settingfly IA → Eliminar, podés pedir la eliminación de tus datos. Recibirás un código de confirmación para consultar el estado en settingfly.com/privacy/deletion. Endpoint de eliminación:{" "}
                 <code className="text-xs text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">
                   https://settingfly.com/api/auth/meta/data-deletion
                 </code>
