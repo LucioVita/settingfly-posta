@@ -135,6 +135,8 @@ export default function App() {
       username: string;
       instagramId: string;
       pageId?: string;
+      pageName?: string | null;
+      profilePictureUrl?: string | null;
       expiresAt?: string;
       revokedAt?: string;
       lastErrorAt?: string;
@@ -979,14 +981,27 @@ export default function App() {
                   >
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center gap-3">
-                        <div className="size-9 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white shadow-md">
-                          <InstagramIcon className="size-4" />
-                        </div>
+                        {acc.profilePictureUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={acc.profilePictureUrl}
+                            alt={`Foto de perfil de @${acc.username}`}
+                            className="size-9 rounded-full object-cover border border-white/10"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <div className="size-9 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white shadow-md">
+                            <InstagramIcon className="size-4" />
+                          </div>
+                        )}
                         <div>
                           <div className="text-sm font-semibold text-white flex items-center gap-1.5">
                             <span>@{acc.username}</span>
                             <span className={`size-1.5 rounded-full ${acc.revokedAt || acc.lastErrorKind ? 'bg-rose-500 shadow-[0_0_6px_#f43f5e]' : 'bg-emerald-400 shadow-[0_0_6px_#10b981]'}`} />
                           </div>
+                          {acc.pageName && (
+                            <div className="text-[11px] text-slate-300">Página de Facebook: {acc.pageName}</div>
+                          )}
                           <div className="text-[10px] text-slate-400 font-mono">ID: {acc.instagramId}</div>
                         </div>
                       </div>
@@ -1264,8 +1279,26 @@ export default function App() {
           {igAccounts.length > 0 ? (
             <div className="flex flex-col gap-2 pt-1 border-t border-white/[0.06]">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-white truncate max-w-[130px]">
-                  @{igAccounts[0].username}
+                <span className="flex items-center gap-2 min-w-0">
+                  {igAccounts[0].profilePictureUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={igAccounts[0].profilePictureUrl}
+                      alt=""
+                      className="size-6 rounded-full object-cover shrink-0"
+                      referrerPolicy="no-referrer"
+                    />
+                  )}
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold text-white truncate max-w-[110px]">
+                      @{igAccounts[0].username}
+                    </span>
+                    {igAccounts[0].pageName && (
+                      <span className="block text-[10px] text-slate-400 truncate max-w-[110px]">
+                        {igAccounts[0].pageName}
+                      </span>
+                    )}
+                  </span>
                 </span>
                 <button
                   type="button"

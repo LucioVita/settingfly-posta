@@ -91,6 +91,11 @@ export async function GET(request: Request) {
     const longTokenData = await longTokenRes.json();
     const longUserToken: string = longTokenData.access_token || tokenData.access_token;
 
+    // ID de usuario de Facebook (app-scoped): es el `user_id` que Meta manda en los callbacks
+    // de desautorización y eliminación de datos, así que lo guardamos con cada cuenta.
+    const fbMe = await graphGet<{ id?: string }>("me?fields=id", longUserToken);
+    const facebookUserId = fbMe?.id ?? null;
+
     // 4. Recolectar Páginas por todas las vías conocidas
     const pages: FacebookPage[] = [];
     const seen = new Set<string>();
@@ -205,11 +210,17 @@ export async function GET(request: Request) {
       const ig = page.instagram_business_account!;
       const igId = ig.id;
       let igUsername = ig.username || "";
+      let profilePictureUrl: string | null = null;
 
-      if (!igUsername && page.access_token) {
-        const igDetails = await graphGet<{ username?: string }>(`${igId}?fields=username`, page.access_token);
-        igUsername = igDetails?.username || `ig_${igId}`;
+      if (page.access_token) {
+        const igDetails = await graphGet<{ username?: string; profile_picture_url?: string }>(
+          `${igId}?fields=username,profile_picture_url`,
+          page.access_token
+        );
+        if (!igUsername) igUsername = igDetails?.username || `ig_${igId}`;
+        profilePictureUrl = igDetails?.profile_picture_url ?? null;
       }
+      if (!igUsername) igUsername = `ig_${igId}`;
 
       const pageToken = page.access_token || longUserToken;
 
@@ -252,6 +263,9 @@ export async function GET(request: Request) {
           username: igUsername.replace(/^@/, "").toLowerCase(),
           accessToken: pageToken,
           pageId: page.id,
+          pageName: page.name || null,
+          profilePictureUrl,
+          facebookUserId,
           expiresAt,
           revokedAt: null,
           lastErrorKind: null,
@@ -263,6 +277,9 @@ export async function GET(request: Request) {
           username: igUsername.replace(/^@/, "").toLowerCase(),
           accessToken: pageToken,
           pageId: page.id,
+          pageName: page.name || null,
+          profilePictureUrl,
+          facebookUserId,
           expiresAt,
         },
       });

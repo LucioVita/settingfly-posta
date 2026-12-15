@@ -177,7 +177,7 @@ export function decodeSignedRequest(signedRequest: string): any {
     .update(payload)
     .digest();
 
-  if (!crypto.timingSafeEqual(sig, expectedSig)) {
+  if (sig.length !== expectedSig.length || !crypto.timingSafeEqual(sig, expectedSig)) {
     console.error("[Meta SignedRequest] Firma inválida");
     return null;
   }

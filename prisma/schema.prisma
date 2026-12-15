@@ -72,6 +72,13 @@ model IgAccount {
   username      String
   accessToken   String         @db.Text
   pageId        String?
+  /// Nombre de la Página de Facebook vinculada (se muestra en el dashboard).
+  pageName      String?        @db.VarChar(255)
+  /// Foto de perfil de la cuenta de Instagram (URL firmada de Meta, puede vencer).
+  profilePictureUrl String?    @db.Text
+  /// ID de usuario de Facebook (app-scoped) que conectó la cuenta. Es el `user_id` que Meta
+  /// envía en los callbacks de desautorización y eliminación de datos.
+  facebookUserId String?       @db.VarChar(64)
   expiresAt     DateTime
   /// Fecha en que Meta notificó revocación de permisos (deauthorize).
   revokedAt     DateTime?
@@ -85,6 +92,20 @@ model IgAccount {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId], map: "IgAccount_userId_fkey")
+  @@index([facebookUserId], map: "IgAccount_facebookUserId_idx")
+}
+
+/// Solicitudes de eliminación de datos recibidas desde Meta (Data Deletion Callback).
+/// El `confirmationCode` se devuelve a Meta y la persona puede consultar el estado en
+/// /privacy/deletion?code=...
+model DataDeletionRequest {
+  id               Int       @id @default(autoincrement())
+  confirmationCode String    @unique @db.VarChar(32)
+  facebookUserId   String    @db.VarChar(64)
+  status           String    @default("pending") @db.VarChar(32)
+  deletedAccounts  Int       @default(0)
+  createdAt        DateTime  @default(now())
+  completedAt      DateTime?
 }
 
 model Conversation {

@@ -124,6 +124,8 @@ export async function getCurrentUser() {
               instagramId: true,
               username: true,
               pageId: true,
+              pageName: true,
+              profilePictureUrl: true,
               expiresAt: true,
               revokedAt: true,
               lastErrorAt: true,
