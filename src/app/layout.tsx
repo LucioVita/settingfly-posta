@@ -52,11 +52,11 @@ const jsonLdData = {
       "description":
         "Plataforma SaaS de Asistentes Setter de IA que cualifican prospectos y agendan videollamadas en piloto automático vía Instagram Direct y comentarios.",
       "email": "contacto@settingfly.com",
-      "telephone": "+54-9-11-2345-6789",
+      "telephone": "+54-9-2657-284903",
       "contactPoint": [
         {
           "@type": "ContactPoint",
-          "telephone": "+54-9-11-2345-6789",
+          "telephone": "+54-9-2657-284903",
           "contactType": "customer service",
           "email": "contacto@settingfly.com",
           "availableLanguage": ["Spanish", "English"],

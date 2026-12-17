@@ -22,7 +22,7 @@ Settingfly es una plataforma SaaS diseñada para creadores, agencias y negocios 
 - **Sitio Web Oficial:** https://settingfly.com
 - **Iniciar Sesión:** https://settingfly.com/login
 - **Email:** contacto@settingfly.com
-- **Teléfono:** +54-9-11-2345-6789
+- **Teléfono:** +54-9-2657-284903
 - **Términos del Servicio:** https://settingfly.com/terms
 - **Política de Privacidad:** https://settingfly.com/privacy
 `;

@@ -805,10 +805,10 @@ export default function LandingPage() {
                 href="tel:+5491123456789"
                 className="hover:text-[#d4ff00] transition-colors inline-flex items-center gap-1.5"
               >
-                <span>📞</span> +54 9 11 2345-6789
+                <span>📞</span> +54 9 2657 284903
               </a>
               <span className="text-white/20">•</span>
-              <span>Buenos Aires, Argentina</span>
+              <span>San Luis, Argentina</span>
             </div>
           </div>
           <div className="flex flex-col items-center md:items-end gap-3">
