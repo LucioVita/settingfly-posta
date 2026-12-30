@@ -16,8 +16,15 @@ import {
   Sparkles,
 } from "lucide-react";
 import InstagramIntegrationBadge from "@/components/InstagramIntegrationBadge";
+import { PLAN_LIMITS, PlanKey } from "@/lib/plans";
 
-function ContactForm() {
+function ContactForm({
+  message,
+  onMessageChange,
+}: {
+  message: string;
+  onMessageChange: (value: string) => void;
+}) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
@@ -38,6 +45,7 @@ function ContactForm() {
 
       if (res.ok) {
         setSuccess(true);
+        onMessageChange("");
         e.currentTarget.reset();
       } else {
         const err = await res.json();
@@ -91,25 +99,14 @@ function ContactForm() {
           />
         </div>
       </div>
-      <div className="grid md:grid-cols-2 gap-4">
-        <div>
-          <label className="text-sm text-slate-400 block mb-2">Nombre del negocio</label>
-          <input
-            type="text"
-            name="businessName"
-            className="w-full bg-[#14161b] border border-white/[0.08] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#d4ff00] transition-colors"
-            placeholder="Nombre de tu empresa"
-          />
-        </div>
-        <div>
-          <label className="text-sm text-slate-400 block mb-2">Presupuesto mensual</label>
-          <input
-            type="text"
-            name="monthlyBudget"
-            className="w-full bg-[#14161b] border border-white/[0.08] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#d4ff00] transition-colors"
-            placeholder="Ej: $500 - $1000"
-          />
-        </div>
+      <div>
+        <label className="text-sm text-slate-400 block mb-2">Nombre del negocio</label>
+        <input
+          type="text"
+          name="businessName"
+          className="w-full bg-[#14161b] border border-white/[0.08] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#d4ff00] transition-colors"
+          placeholder="Nombre de tu empresa"
+        />
       </div>
       <div className="grid md:grid-cols-2 gap-4">
         <div>
@@ -135,7 +132,9 @@ function ContactForm() {
         <label className="text-sm text-slate-400 block mb-2">Mensaje</label>
         <textarea
           name="message"
-          rows={3}
+          rows={4}
+          value={message}
+          onChange={(e) => onMessageChange(e.target.value)}
           className="w-full bg-[#14161b] border border-white/[0.08] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#d4ff00] transition-colors resize-none"
           placeholder="¿En qué podemos ayudarte?"
         ></textarea>
@@ -169,11 +168,55 @@ function InstagramIcon({ className = "size-4" }: { className?: string }) {
   );
 }
 
+function WhatsAppIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+    </svg>
+  );
+}
+
 const NAV_LINKS = [
   { label: "Cómo funciona", href: "#como-funciona" },
-  { label: "Plan a medida", href: "#plan" },
+  { label: "WhatsApp", href: "#whatsapp" },
+  { label: "Precios", href: "#precios" },
   { label: "FAQ", href: "#faq" },
 ];
+
+const PLAN_ORDER: PlanKey[] = ["free", "starter", "pro", "agencia"];
+
+const PLAN_FEATURES: Record<PlanKey, string[]> = {
+  free: [
+    "7 días de prueba gratis",
+    "100 respuestas IA incluidas",
+    "1 cuenta de Instagram",
+    "CRM con 50 leads activos",
+    "Simulador incluido",
+  ],
+  starter: [
+    "1.000 respuestas IA / mes",
+    "1 cuenta de Instagram",
+    "CRM con 200 leads activos",
+    "Setter IA + simulador",
+  ],
+  pro: [
+    "3.000 respuestas IA / mes",
+    "Hasta 3 cuentas de Instagram",
+    "Leads ilimitados + funnel",
+    "Follow-ups + métricas",
+  ],
+  agencia: [
+    "10.000 respuestas IA / mes",
+    "Cuentas de Instagram ilimitadas",
+    "Leads y perfiles ilimitados",
+    "Soporte prioritario",
+  ],
+};
 
 const FEATURES = [
   {
@@ -263,6 +306,10 @@ const FAQS = [
     q: "¿Con qué herramientas agenda las llamadas?",
     a: "Puedes conectar tu Calendly (u otro sistema de reservas con link) para que la IA envíe el link de agenda solo a leads cualificados. También puede coordinar videollamadas por WhatsApp como alternativa.",
   },
+  {
+    q: "¿También hacen asistentes virtuales para WhatsApp?",
+    a: "Sí. Además del setter para Instagram, desarrollamos asistentes virtuales a medida para vender y atender por WhatsApp. Responden consultas 24/7, califican clientes, comparten catálogo, toman pedidos y derivan a una persona cuando hace falta. Es un servicio extra con presupuesto según lo que necesite tu negocio: contanos tu caso en el formulario de contacto.",
+  },
 ];
 
 function SectionHeading({
@@ -305,7 +352,19 @@ function Logo() {
   );
 }
 
+const WHATSAPP_MESSAGE =
+  "Me interesa un asistente virtual a medida para vender y atender por WhatsApp. Mi negocio es: ";
+
 export default function LandingPage() {
+  const [contactMessage, setContactMessage] = useState("");
+
+  const requestWhatsAppAssistant = () => {
+    setContactMessage(WHATSAPP_MESSAGE);
+    requestAnimationFrame(() => {
+      document.getElementById("contacto")?.scrollIntoView({ behavior: "smooth" });
+    });
+  };
+
   useEffect(() => {
     // WebMCP In-Browser Agent Tools registration
     if (typeof window !== "undefined" && "modelContext" in navigator) {
@@ -338,7 +397,6 @@ export default function LandingPage() {
                 name: { type: "string" },
                 email: { type: "string" },
                 businessName: { type: "string" },
-                monthlyBudget: { type: "string" },
                 instagram: { type: "string" },
                 phone: { type: "string" },
                 message: { type: "string" },
@@ -648,8 +706,100 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* ===== Plan a medida / Contacto ===== */}
-        <section id="plan" className="relative overflow-hidden">
+        {/* ===== WhatsApp a medida ===== */}
+        <section id="whatsapp" className="max-w-7xl mx-auto px-6 py-20 scroll-mt-20">
+          <div className="relative overflow-hidden rounded-3xl border border-[#25D366]/25 bg-gradient-to-br from-[#1a1d24] to-[#14161b] p-8 sm:p-10 lg:p-12 grid lg:grid-cols-[1.15fr_0.85fr] gap-10 items-center">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-32 -right-20 w-[420px] h-[420px] rounded-full opacity-10"
+              style={{
+                background:
+                  "radial-gradient(closest-side, #25D366, transparent 70%)",
+              }}
+            />
+
+            <div className="relative flex flex-col gap-5">
+              <span className="inline-flex items-center gap-2 w-fit px-3 py-1 rounded-full bg-[#25D366]/10 text-[#25D366] border border-[#25D366]/30 text-[11px] font-mono font-bold tracking-wider uppercase">
+                <WhatsAppIcon className="size-3.5" />
+                Servicio extra · A medida
+              </span>
+
+              <h2 className="text-3xl sm:text-4xl font-heading font-extrabold tracking-tight leading-tight text-white">
+                ¿Vendés por WhatsApp?{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#25D366] to-[#d4ff00]">
+                  También te armamos el asistente.
+                </span>
+              </h2>
+
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
+                En LatAm el negocio pasa por WhatsApp. Si querés automatizar ventas y
+                atención sin atarte a una plantilla genérica, te armamos un asistente{" "}
+                <strong className="text-white">a medida</strong>, adaptado a tu negocio y
+                a tu forma de vender.
+              </p>
+
+              <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm text-slate-300">
+                {[
+                  "Respuestas 24/7 con tu tono y precios",
+                  "Califica clientes y agenda/cierra ventas",
+                  "Catálogo, pedidos y seguimiento automático",
+                  "Deriva a una persona cuando hace falta",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <Check className="size-4 text-[#25D366] shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={requestWhatsAppAssistant}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#25D366] text-black font-bold text-sm sm:text-base hover:brightness-110 transition-all cursor-pointer"
+                >
+                  <WhatsAppIcon className="size-5" />
+                  Quiero mi asistente de WhatsApp
+                </button>
+                <span className="text-xs text-slate-500 text-center sm:text-left">
+                  Presupuesto según alcance · Te respondemos a la brevedad
+                </span>
+              </div>
+            </div>
+
+            {/* Mock de conversación */}
+            <div className="relative mx-auto w-full max-w-sm rounded-3xl border border-white/[0.08] bg-[#14161b]/80 p-4 flex flex-col gap-3">
+              <div className="flex items-center gap-2.5 pb-3 border-b border-white/[0.06]">
+                <div className="h-9 w-9 rounded-full bg-[#25D366]/20 border border-[#25D366]/30 flex items-center justify-center">
+                  <WhatsAppIcon className="size-4.5 text-[#25D366]" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-bold text-white">Tu negocio</span>
+                  <span className="text-[11px] text-[#25D366]">Asistente IA en línea</span>
+                </div>
+              </div>
+
+              <div className="self-start max-w-[85%] rounded-2xl rounded-tl-sm bg-[#20242e] border border-white/[0.06] px-3.5 py-2.5 text-sm text-slate-200">
+                Hola! ¿Cuánto sale el envío a Córdoba?
+              </div>
+              <div className="self-end max-w-[90%] rounded-2xl rounded-tr-sm bg-[#25D366]/15 border border-[#25D366]/25 px-3.5 py-2.5 text-sm text-slate-100">
+                ¡Hola! A Córdoba el envío es gratis desde $30.000. ¿Querés que te arme el pedido?
+              </div>
+              <div className="self-start max-w-[85%] rounded-2xl rounded-tl-sm bg-[#20242e] border border-white/[0.06] px-3.5 py-2.5 text-sm text-slate-200">
+                Sí, dale 🙌
+              </div>
+              <div className="mt-1 rounded-2xl border border-[#d4ff00]/25 bg-[#d4ff00]/10 px-3.5 py-2.5 flex items-center gap-2.5">
+                <Bot className="size-4 text-[#d4ff00] shrink-0" />
+                <span className="text-xs text-slate-300">
+                  Pedido armado y enviado al panel de ventas
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== Precios ===== */}
+        <section id="precios" className="relative overflow-hidden scroll-mt-20">
           <div
             aria-hidden
             className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] rounded-full opacity-10"
@@ -660,70 +810,110 @@ export default function LandingPage() {
           />
           <div className="relative max-w-7xl mx-auto px-6 py-24">
             <SectionHeading
-              eyebrow="Plan a medida"
+              eyebrow="Precios"
               title={
                 <>
-                  Sin tablas de precios.{" "}
+                  Elegí tu plan y{" "}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4ff00] to-[#00f2fe]">
-                    Un plan armado para tu negocio.
+                    activá tu Setter IA.
                   </span>
                 </>
               }
-              description="No publicamos tarifas: primero escuchamos tu caso, entendemos tu volumen de consultas y después armamos una propuesta con exactamente lo que tu negocio necesita, y nada más."
+              description="Probá Settingfly gratis durante 7 días con 100 respuestas IA, o elegí el plan que acompañe el volumen de tu negocio. Una vez que elegís tu plan y creás tu cuenta, completás la configuración de tu setter."
             />
 
-            <div className="mt-14 grid md:grid-cols-3 gap-6">
-              {[
-                {
-                  icon: Zap,
-                  title: "Sin tarifas escondidas",
-                  desc: "Nada de letra chica ni costos ocultos: la propuesta sale de una conversación con el equipo, no de una tabla genérica.",
-                },
-                {
-                  icon: Users,
-                  title: "Diseñado sobre tu caso",
-                  desc: "Vemos tu operación, tu canal y tu volumen de leads; el plan reúne solo lo que tu negocio necesita: ni un feature menos, ni uno de más.",
-                },
-                {
-                  icon: Repeat,
-                  title: "Escalas a tu ritmo",
-                  desc: "Empieza con lo justo y suma cuentas, funciones o volumen solo cuando tu operación lo pida.",
-                },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-3xl bg-[#1a1d24] border border-white/[0.06] p-7 flex flex-col gap-4 hover:border-[#d4ff00]/30 transition-colors"
-                >
-                  <div className="h-12 w-12 rounded-2xl bg-[#d4ff00]/10 border border-[#d4ff00]/25 flex items-center justify-center">
-                    <item.icon className="size-6 text-[#d4ff00]" />
+            <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+              {PLAN_ORDER.map((key) => {
+                const plan = PLAN_LIMITS[key];
+                const isHighlight = Boolean(plan.highlight);
+                const isFree = plan.priceUsd === 0;
+                const features = PLAN_FEATURES[key];
+
+                return (
+                  <div
+                    key={plan.key}
+                    className={`relative rounded-3xl p-6 flex flex-col gap-5 border transition-colors ${
+                      isHighlight
+                        ? "bg-gradient-to-b from-[#d4ff00]/[0.08] to-[#1a1d24] border-[#d4ff00]/50 shadow-neon-lime/20"
+                        : "bg-[#1a1d24] border-white/[0.08] hover:border-[#00f2fe]/30"
+                    }`}
+                  >
+                    {isHighlight && (
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#d4ff00] text-[#14161b] text-[10px] font-mono font-extrabold uppercase tracking-wider shadow-neon-lime">
+                        Más elegido
+                      </span>
+                    )}
+
+                    <div className="flex flex-col gap-1">
+                      <h3 className="text-xl font-heading font-extrabold text-white">
+                        {plan.name}
+                      </h3>
+                      <p className="text-xs text-slate-400">{plan.tagline}</p>
+                    </div>
+
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-4xl font-heading font-extrabold text-white">
+                        ${plan.priceUsd}
+                      </span>
+                      <span className="text-xs text-slate-500 font-mono">
+                        {plan.trialDays ? `USD · ${plan.trialDays} días gratis` : "USD / mes"}
+                      </span>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#14161b]/70 border border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between">
+                      <span className="text-[11px] text-slate-400">
+                        Respuestas IA
+                      </span>
+                      <span className="text-sm font-mono font-bold text-[#00f2fe]">
+                        {(plan.maxAiRepliesPerMonth ?? 0).toLocaleString("es-AR")}{" "}
+                        {plan.trialDays ? "incluidas" : "/ mes"}
+                      </span>
+                    </div>
+
+                    <ul className="flex flex-col gap-2.5 text-xs text-slate-300 flex-1">
+                      {features.map((feature) => (
+                        <li key={feature} className="flex items-start gap-2">
+                          <Check className="size-4 text-[#d4ff00] shrink-0 mt-0.5" />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <Link
+                      href={`/login?mode=register&plan=${plan.key}`}
+                      className={`inline-flex items-center justify-center gap-1.5 w-full py-3 rounded-2xl font-bold text-sm transition-all ${
+                        isHighlight
+                          ? "bg-[#d4ff00] text-[#14161b] hover:shadow-neon-lime"
+                          : isFree
+                          ? "bg-white/[0.08] text-white border border-white/[0.12] hover:bg-white/[0.14]"
+                          : "bg-[#00f2fe]/15 text-[#00f2fe] border border-[#00f2fe]/35 hover:bg-[#00f2fe]/25"
+                      }`}
+                    >
+                      {isFree ? "Probar 7 días gratis" : `Elegir ${plan.name}`}
+                      <ChevronRight className="size-4" />
+                    </Link>
                   </div>
-                  <h3 className="text-lg font-heading font-bold">{item.title}</h3>
-                  <p className="text-sm text-slate-400 leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div className="mt-12 text-center">
-              <a
-                href="#contacto"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-[#d4ff00] text-black font-bold text-base hover:shadow-neon-lime transition-shadow"
-              >
-                Solicitar mi plan a medida
-                <ChevronRight className="size-4.5" />
-              </a>
-            </div>
+            <p className="mt-6 text-center text-xs text-slate-500">
+              En los planes pagos primero completás tu registro y pago seguro (Lemon Squeezy); luego configurás tu setter con tu cuota habilitada.
+            </p>
 
-            {/* Formulario de contacto / cotización personalizada */}
-            <div id="contacto" className="mt-14 max-w-xl mx-auto scroll-mt-20">
+            {/* Formulario opcional para consultas o mayor volumen */}
+            <div id="contacto" className="mt-20 max-w-xl mx-auto scroll-mt-20">
               <h3 className="text-xl font-heading font-bold text-center text-white mb-2">
-                Solicita tu plan a medida
+                ¿Necesitás más volumen o tenés dudas?
               </h3>
               <p className="text-xs text-slate-400 text-center mb-6">
-                Déjanos tus datos y nos pondremos en contacto para armar una propuesta adaptada a tus necesidades y volumen.
+                Escribinos y te ayudamos a elegir el plan ideal para tu cuenta o agencia,
+                o cotizamos tu asistente de WhatsApp a medida.
               </p>
-              <ContactForm />
+              <ContactForm
+                message={contactMessage}
+                onMessageChange={setContactMessage}
+              />
             </div>
           </div>
         </section>

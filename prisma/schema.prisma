@@ -22,7 +22,30 @@ model User {
   contactRequests        ContactRequest[]
   conversations          Conversation[]
   igAccounts             IgAccount[]
+  aiUsage                AiUsage[]
   setterConfig           SetterConfig?
+}
+
+/// Registro de cada respuesta generada por la IA (DeepSeek) para medir consumo y costo real.
+model AiUsage {
+  id               Int      @id @default(autoincrement())
+  userId           Int
+  conversationId   Int?
+  /// Origen de la llamada: "dm" (webhook Instagram) o "simulate" (simulador del dashboard).
+  source           String   @default("dm") @db.VarChar(32)
+  model            String   @db.VarChar(64)
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  cacheHitTokens   Int      @default(0)
+  cacheMissTokens  Int      @default(0)
+  totalTokens      Int      @default(0)
+  isPeak           Boolean  @default(false)
+  costUsd          Decimal  @default(0) @db.Decimal(12, 8)
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt], map: "AiUsage_userId_createdAt_idx")
+  @@index([createdAt], map: "AiUsage_createdAt_idx")
 }
 
 model SetterConfig {

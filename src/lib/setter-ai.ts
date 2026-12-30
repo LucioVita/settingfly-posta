@@ -3,6 +3,8 @@
  * Integrado con DeepSeek API y alineado con la metodología sSetter-nacho
  */
 
+import type { DeepSeekUsagePayload } from "@/lib/ai-usage";
+
 export interface ConversationHistoryItem {
   role: "user" | "assistant";
   content: string;
@@ -112,31 +114,64 @@ ${noRefundPromises ? "- NUNCA prometas reembolsos o garantías irreales." : ""}
 - Si el prospecto dice claramente que no tiene interés o no cuenta con presupuesto, despidete amablemente y no le envíes el link de agenda.`;
 }
 
+export interface SetterAIReplyResult {
+  reply: string;
+  model: string;
+  usage: DeepSeekUsagePayload | null;
+  /** true solo cuando la respuesta vino de una llamada exitosa a DeepSeek. */
+  ok: boolean;
+}
+
+/** Modelo por defecto: flash (el más barato y suficiente para DMs de venta). */
+export function getDeepSeekModel(): string {
+  return process.env.DEEPSEEK_MODEL || "deepseek-flash";
+}
+
 /**
- * Llama a la API de DeepSeek para generar la respuesta del Setter
+ * Llama a la API de DeepSeek para generar la respuesta del Setter y devuelve
+ * también el `usage` (tokens) para poder medir el consumo real por cliente.
  */
-export async function generateSetterReply(
+export async function generateSetterReplyDetailed(
   config: SetterConfigInput | null,
   history: ConversationHistoryItem[],
   userMessage: string
-): Promise<string> {
+): Promise<SetterAIReplyResult> {
   const apiKey = process.env.DEEPSEEK_API_KEY;
-  const model = process.env.DEEPSEEK_MODEL || "deepseek-chat";
+  const model = getDeepSeekModel();
+  const trimmedUserMessage = userMessage.trim();
 
   if (!apiKey) {
     console.warn("[Setter AI] DEEPSEEK_API_KEY no configurada. Usando respuesta de contingencia.");
-    return `¡Hola! Gracias por escribirnos a ${config?.businessName || "Settingfly"}. Enseguida un miembro de nuestro equipo revisará tu mensaje para responderte en detalle.`;
+    return {
+      reply: `¡Hola! Gracias por escribirnos a ${config?.businessName || "Settingfly"}. Enseguida un miembro de nuestro equipo revisará tu mensaje para responderte en detalle.`,
+      model,
+      usage: null,
+      ok: false,
+    };
   }
 
   const systemPrompt = buildDynamicSetterPrompt(config);
 
-  // Formatear historial reciente (últimos 10 mensajes)
+  // Formatear historial reciente (últimos 10 mensajes).
+  // Defensa extra contra duplicados: si el último mensaje del historial ya es el
+  // mismo mensaje del usuario, no lo volvemos a agregar.
   const formattedMessages: Array<{ role: string; content: string }> = [
     { role: "system", content: systemPrompt },
   ];
 
-  const recentHistory = history.slice(-10);
+  let baseHistory = history;
+  const lastHistoryItem = baseHistory[baseHistory.length - 1];
+  if (
+    lastHistoryItem &&
+    lastHistoryItem.role === "user" &&
+    lastHistoryItem.content.trim() === trimmedUserMessage
+  ) {
+    baseHistory = baseHistory.slice(0, -1);
+  }
+
+  const recentHistory = baseHistory.slice(-10);
   for (const item of recentHistory) {
+    if (!item.content?.trim()) continue;
     formattedMessages.push({
       role: item.role === "assistant" ? "assistant" : "user",
       content: item.content,
@@ -145,7 +180,7 @@ export async function generateSetterReply(
 
   formattedMessages.push({
     role: "user",
-    content: userMessage,
+    content: trimmedUserMessage,
   });
 
   try {
@@ -160,25 +195,57 @@ export async function generateSetterReply(
         messages: formattedMessages,
         temperature: 0.7,
         max_tokens: 300,
+        // El setter responde DMs cortos: thinking desactivado = más barato, más rápido
+        // y temperature sí tiene efecto (en thinking mode se ignora).
+        thinking: { type: "disabled" },
       }),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`[DeepSeek API Error HTTP ${response.status}]:`, errorText);
-      return `¡Hola! Gracias por contactarnos. ¿Podrías comentarme brevemente qué producto o servicio tienes hoy en día para asesorarte mejor?`;
+      return {
+        reply: `¡Hola! Gracias por contactarnos. ¿Podrías comentarme brevemente qué producto o servicio tienes hoy en día para asesorarte mejor?`,
+        model,
+        usage: null,
+        ok: false,
+      };
     }
 
     const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content?.trim();
+    const reply = data?.choices?.[0]?.message?.content?.trim();
+    const usage = (data?.usage ?? null) as DeepSeekUsagePayload | null;
 
     if (!reply) {
-      return `¡Hola! Con gusto te paso la información. ¿Actualmente ya tienes un negocio en marcha o estás por comenzar?`;
+      return {
+        reply: `¡Hola! Con gusto te paso la información. ¿Actualmente ya tienes un negocio en marcha o estás por comenzar?`,
+        model,
+        usage,
+        ok: false,
+      };
     }
 
-    return reply;
+    return { reply, model, usage, ok: true };
   } catch (err) {
     console.error("[Setter AI Error al llamar a DeepSeek]:", err);
-    return `¡Hola! Con gusto te paso la información. ¿Qué tipo de negocio tienes actualmente?`;
+    return {
+      reply: `¡Hola! Con gusto te paso la información. ¿Qué tipo de negocio tienes actualmente?`,
+      model,
+      usage: null,
+      ok: false,
+    };
   }
+}
+
+/**
+ * Wrapper compatible: devuelve solo el texto de la respuesta.
+ * Para medir consumo usar `generateSetterReplyDetailed`.
+ */
+export async function generateSetterReply(
+  config: SetterConfigInput | null,
+  history: ConversationHistoryItem[],
+  userMessage: string
+): Promise<string> {
+  const result = await generateSetterReplyDetailed(config, history, userMessage);
+  return result.reply;
 }

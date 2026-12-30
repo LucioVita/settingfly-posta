@@ -1,7 +1,8 @@
 // web/src/app/api/webhooks/instagram/route.ts
 import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
-import { generateSetterReply, ConversationHistoryItem } from "@/lib/setter-ai";
+import { generateSetterReplyDetailed, ConversationHistoryItem } from "@/lib/setter-ai";
+import { getAiQuota, recordAiUsage } from "@/lib/ai-usage";
 import {
   eventKey,
   eventTimestampToDate,
@@ -444,19 +445,55 @@ async function handleInstagramDirectMessage(messagingEvent: {
       return;
     }
 
-    // Registrar mensaje del usuario en el historial
+    // Verificar cupo mensual de respuestas IA del plan del cliente
+    const quota = await getAiQuota(igAccount.userId, igAccount.user.plan);
+    if (!quota.allowed) {
+      // Guardamos el mensaje entrante para que el dueño lo vea en el inbox,
+      // pero no llamamos a DeepSeek (no se genera costo).
+      history.push({
+        role: "user",
+        content: userText,
+        timestamp: inboundAt.toISOString(),
+      });
+      await prisma.conversation.update({
+        where: { id: conversation.id },
+        data: { history: JSON.stringify(history) },
+      });
+      console.warn(
+        `[Cupo IA] @${igAccount.username} (user #${igAccount.userId}) alcanzó el límite mensual: ${quota.used}/${quota.limit} respuestas (plan ${quota.planName}). No se respondió con IA.`
+      );
+      return;
+    }
+
+    // Generar respuesta con el motor DeepSeek usando el SetterConfig del usuario.
+    // Pasamos el historial SIN el mensaje actual: la función lo agrega internamente.
+    console.log(`[DeepSeek] Generando respuesta de setter para @${igAccount.username}...`);
+    const aiResult = await generateSetterReplyDetailed(config, history, userText);
+    const aiResponse = aiResult.reply;
+    console.log(`[DeepSeek Respuesta]: "${aiResponse}"`);
+
+    // Registrar consumo real (tokens + costo estimado) asociado al cliente
+    if (aiResult.usage) {
+      try {
+        await recordAiUsage({
+          userId: igAccount.userId,
+          conversationId: conversation.id,
+          source: "dm",
+          model: aiResult.model,
+          usage: aiResult.usage,
+        });
+      } catch (usageError) {
+        // El registro de consumo nunca debe romper la respuesta al lead.
+        console.error("[AI Usage] Error al registrar consumo de DM:", usageError);
+      }
+    }
+
+    // Registrar mensaje del usuario y respuesta del asistente en el historial
     history.push({
       role: "user",
       content: userText,
       timestamp: inboundAt.toISOString(),
     });
-
-    // Generar respuesta con el motor DeepSeek usando el SetterConfig del usuario
-    console.log(`[DeepSeek] Generando respuesta de setter para @${igAccount.username}...`);
-    const aiResponse = await generateSetterReply(config, history, userText);
-    console.log(`[DeepSeek Respuesta]: "${aiResponse}"`);
-
-    // Registrar respuesta del asistente en el historial
     history.push({
       role: "assistant",
       content: aiResponse,

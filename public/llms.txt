@@ -8,6 +8,7 @@
 - **Ventana de 24 horas y Human Takeover:** Cumplimiento estricto de las políticas de Meta, con detección de intervención de operadores humanos en tiempo real.
 - **Integración con Meta Graph API:** Conexión oficial de perfiles de Instagram Business / Creator con permisos verificados.
 - **Sincronización de Agenda:** Envío inteligente de enlaces de Calendly / Cal.com cuando el lead cumple con los criterios de cualificación.
+- **Asistentes de WhatsApp a medida (servicio extra):** Desarrollo personalizado para vender y atender automáticamente por WhatsApp (respuestas 24/7, catálogo, pedidos, calificación de clientes y derivación a humanos). Se cotiza según lo que necesite cada negocio desde el formulario de contacto.
 
 ## URLs Principales
 

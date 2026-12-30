@@ -133,9 +133,9 @@ export async function GET(request: Request) {
       console.log(`[Meta callback] /me/businesses: ${pages.length} páginas acumuladas`);
     }
 
-    // 4.c) Página(s) configurada(s) explícitamente (fallback que ya funcionaba)
+    // 4.c) Página(s) configurada(s) explícitamente por variable de entorno (opcional)
     if (pages.length === 0) {
-      const fallbackIds = (process.env.META_FALLBACK_PAGE_IDS || process.env.META_PAGE_ID || "109498395585154")
+      const fallbackIds = (process.env.META_FALLBACK_PAGE_IDS || process.env.META_PAGE_ID || "")
         .split(",")
         .map((id) => id.trim())
         .filter(Boolean);
@@ -147,7 +147,9 @@ export async function GET(request: Request) {
         );
         if (page?.id) addPage(page);
       }
-      console.log(`[Meta callback] Fallback directo: ${pages.length} páginas acumuladas`);
+      if (fallbackIds.length > 0) {
+        console.log(`[Meta callback] Fallback directo: ${pages.length} páginas acumuladas`);
+      }
     }
 
     // 5. Resolver token de página + cuenta de Instagram enlazada

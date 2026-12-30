@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PLAN_LIMITS, PAID_PLANS, PlanKey } from "@/lib/plans";
 import {
   Sparkles,
   Bot,
@@ -162,7 +163,37 @@ export default function App() {
 
   // Plan / Billing (Lemon Squeezy)
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
+  const [preferredPlan, setPreferredPlan] = useState<string | null>(null);
   const [billingLoading, setBillingLoading] = useState<string | null>(null);
+
+  // Consumo de IA del mes actual (respuestas, cupo y costo estimado)
+  const [aiUsage, setAiUsage] = useState<{
+    plan: string;
+    planName: string;
+    limit: number | null;
+    used: number;
+    remaining: number | null;
+    percent: number;
+    allowed: boolean;
+    costUsd: number;
+    monthStart: string;
+    monthEnd: string;
+    trialDaysLeft?: number | null;
+    trialEndsAt?: string | null;
+    trialExpired?: boolean;
+  } | null>(null);
+
+  const refreshAiUsage = async () => {
+    try {
+      const res = await fetch("/api/usage");
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.usage) setAiUsage(data.usage);
+      }
+    } catch (e) {
+      console.error("Error loading AI usage:", e);
+    }
+  };
 
   // Setter configuration state (matched to Prisma schema)
   const [config, setConfig] = useState({
@@ -244,6 +275,24 @@ export default function App() {
         }
       } catch (e) {
         console.error("Error loading metrics:", e);
+      }
+
+      // Cargar consumo de IA del mes
+      await refreshAiUsage();
+
+      // Si el usuario viene de elegir un plan en /#precios y registrarse:
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const requestedPlan = params.get("plan");
+        const onboarding = params.get("onboarding");
+        if (requestedPlan && ["starter", "pro", "agencia"].includes(requestedPlan)) {
+          setPreferredPlan(requestedPlan);
+          setIsPlanModalOpen(true);
+          window.history.replaceState({}, "", window.location.pathname);
+        } else if (onboarding === "1") {
+          triggerToast("¡Cuenta creada! Completá el formulario para configurar tu setter.", "success");
+          window.history.replaceState({}, "", window.location.pathname);
+        }
       }
 
       // Cargar conversaciones desde API real
@@ -621,6 +670,7 @@ export default function App() {
       const data = await res.json().catch(() => null);
       if (res.ok && data?.reply) {
         setSandboxReply(data.reply);
+        refreshAiUsage();
       } else {
         triggerToast(data?.error || "No se pudo generar la respuesta.", "error");
       }
@@ -717,6 +767,7 @@ export default function App() {
 
       const data = await res.json();
       if (res.ok && data.reply) {
+        refreshAiUsage();
         const replyLower = data.reply.toLowerCase();
         const hasBooking =
           (config.bookingUrl && data.reply.includes(config.bookingUrl)) ||
@@ -735,6 +786,10 @@ export default function App() {
           },
         ]);
       } else {
+        if (res.status === 429) {
+          triggerToast(data?.error || "Alcanzaste el cupo mensual de respuestas IA.", "error");
+          refreshAiUsage();
+        }
         setSimChat((prev) => [
           ...prev,
           {
@@ -792,46 +847,148 @@ export default function App() {
               El pago se procesa de forma segura. Tu plan se activa automáticamente al confirmarse el cobro.
             </p>
 
-            <div className="grid md:grid-cols-3 gap-4">
-              {[
-                {
-                  key: "starter",
-                  name: "Starter",
-                  price: 49,
-                  current: (user?.plan || "free") === "starter",
-                  features: ["1 cuenta de Instagram", "CRM con 200 leads activos", "Setter IA + simulador"],
-                },
-                {
-                  key: "pro",
-                  name: "Pro",
-                  price: 99,
-                  current: user?.plan === "pro",
-                  features: ["Hasta 3 cuentas de Instagram", "Leads ilimitados + funnel", "Follow-ups + métricas"],
-                },
-                {
-                  key: "agencia",
-                  name: "Agencia",
-                  price: 249,
-                  current: user?.plan === "agencia",
-                  features: ["Cuentas ilimitadas", "Perfiles separados por cliente", "Branding + onboarding 1:1"],
-                },
-              ].map((plan) => (
+            {aiUsage && (() => {
+              const isUnlimited = aiUsage.limit === null;
+              const remaining = aiUsage.remaining ?? 0;
+              const remainingPercent = isUnlimited
+                ? 100
+                : aiUsage.limit
+                ? Math.max(0, Math.min(100, Math.round((remaining / aiUsage.limit) * 100)))
+                : 0;
+              const isTrialExpired = Boolean(aiUsage.trialExpired);
+              const isExhausted = isTrialExpired || (!isUnlimited && remaining <= 0);
+              const isLow = !isUnlimited && !isExhausted && remainingPercent <= 20;
+
+              return (
                 <div
-                  key={plan.key}
-                  className={`rounded-2xl p-5 flex flex-col gap-3 border ${
-                    plan.current
-                      ? "border-[#d4ff00]/40 bg-[#d4ff00]/[0.06]"
-                      : "border-white/[0.08] bg-[#14161b]/60"
+                  className={`mb-6 rounded-2xl border p-5 ${
+                    isExhausted
+                      ? "border-rose-500/40 bg-rose-500/[0.06]"
+                      : isLow
+                      ? "border-amber-500/35 bg-amber-500/[0.06]"
+                      : "border-[#00f2fe]/25 bg-[#14161b]/70"
                   }`}
                 >
-                  <div className="flex items-baseline justify-between">
-                    <span className="font-heading font-extrabold text-white">{plan.name}</span>
-                    {plan.current ? (
-                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#d4ff00]/15 text-[#d4ff00] border border-[#d4ff00]/30">
-                        Plan actual
+                  <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
+                    <div className="flex flex-col">
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                        Mensajes disponibles (cuenta regresiva)
                       </span>
-                    ) : null}
+                      <div className="flex items-baseline gap-2 mt-0.5">
+                        <span
+                          className={`text-3xl font-heading font-extrabold tabular-nums ${
+                            isExhausted
+                              ? "text-rose-400"
+                              : isLow
+                              ? "text-amber-300"
+                              : "text-[#00f2fe]"
+                          }`}
+                        >
+                          {isUnlimited ? "∞" : remaining.toLocaleString("es-AR")}
+                        </span>
+                        <span className="text-xs text-slate-400">
+                          {isUnlimited
+                            ? "respuestas ilimitadas"
+                            : `de ${aiUsage.limit?.toLocaleString("es-AR")} restantes este mes`}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="inline-block text-[10px] font-mono uppercase px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/[0.1] text-slate-200">
+                        Plan {aiUsage.planName}
+                      </span>
+                      <p className="text-[11px] font-mono text-slate-400 mt-1.5">
+                        {aiUsage.used.toLocaleString("es-AR")} consumidas
+                      </p>
+                    </div>
                   </div>
+                  <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        isExhausted
+                          ? "bg-rose-400"
+                          : isLow
+                          ? "bg-amber-400"
+                          : "bg-gradient-to-r from-[#00f2fe] to-[#d4ff00]"
+                      }`}
+                      style={{ width: `${remainingPercent}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-[11px] text-slate-400">
+                    <span>
+                      {isTrialExpired
+                        ? "Tu prueba gratis de 7 días finalizó. Elegí un plan para seguir respondiendo con IA."
+                        : isExhausted
+                        ? "Sin mensajes disponibles: la IA está en pausa hasta el próximo mes o hasta mejorar tu plan."
+                        : isLow
+                        ? "Te quedan pocos mensajes disponibles."
+                        : `Queda ${remainingPercent}% de tu cupo.`}
+                    </span>
+                    <span className="font-mono text-slate-500">
+                      {aiUsage.trialDaysLeft !== null && aiUsage.trialDaysLeft !== undefined
+                        ? isTrialExpired
+                          ? "Prueba vencida"
+                          : `Prueba gratis: ${aiUsage.trialDaysLeft} ${aiUsage.trialDaysLeft === 1 ? "día restante" : "días restantes"}`
+                        : "Se renueva el 1° de cada mes (UTC)"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="grid md:grid-cols-3 gap-4">
+              {PAID_PLANS.map((planKey) => {
+                const cfg = PLAN_LIMITS[planKey];
+                const extraFeatures: Record<Exclude<PlanKey, "free">, string[]> = {
+                  starter: [
+                    "1 cuenta de Instagram",
+                    "CRM con 200 leads activos",
+                    `${(cfg.maxAiRepliesPerMonth ?? 0).toLocaleString("es-AR")} respuestas IA / mes`,
+                    "Setter IA + simulador",
+                  ],
+                  pro: [
+                    "Hasta 3 cuentas de Instagram",
+                    "Leads ilimitados + funnel",
+                    `${(cfg.maxAiRepliesPerMonth ?? 0).toLocaleString("es-AR")} respuestas IA / mes`,
+                    "Follow-ups + métricas",
+                  ],
+                  agencia: [
+                    "Cuentas ilimitadas",
+                    "Perfiles separados por cliente",
+                    `${(cfg.maxAiRepliesPerMonth ?? 0).toLocaleString("es-AR")} respuestas IA / mes`,
+                    "Branding + onboarding 1:1",
+                  ],
+                };
+                const plan = {
+                  key: cfg.key,
+                  name: cfg.name,
+                  price: cfg.priceUsd,
+                  current: (user?.plan || "free") === cfg.key,
+                  features: extraFeatures[cfg.key as Exclude<PlanKey, "free">],
+                };
+                return (
+                  <div
+                    key={plan.key}
+                    className={`rounded-2xl p-5 flex flex-col gap-3 border ${
+                      plan.current
+                        ? "border-[#d4ff00]/40 bg-[#d4ff00]/[0.06]"
+                        : preferredPlan === plan.key
+                        ? "border-[#00f2fe]/60 bg-[#00f2fe]/[0.08]"
+                        : "border-white/[0.08] bg-[#14161b]/60"
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-heading font-extrabold text-white">{plan.name}</span>
+                      {plan.current ? (
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#d4ff00]/15 text-[#d4ff00] border border-[#d4ff00]/30">
+                          Plan actual
+                        </span>
+                      ) : preferredPlan === plan.key ? (
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#00f2fe]/15 text-[#00f2fe] border border-[#00f2fe]/30">
+                          Elegido
+                        </span>
+                      ) : null}
+                    </div>
                   <div className="flex items-baseline gap-1">
                     <span className="text-3xl font-heading font-extrabold text-white">${plan.price}</span>
                     <span className="text-xs text-slate-500">USD/mes</span>
@@ -861,7 +1018,8 @@ export default function App() {
                     </button>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <p className="mt-5 text-[11px] text-slate-500 font-mono text-center">
@@ -943,10 +1101,10 @@ export default function App() {
               <span className="text-[11px] text-slate-400">
                 ¿Aún no tienes cuenta?{" "}
                 <a
-                  href="/#contacto-custom"
+                  href="/#precios"
                   className="text-[#d4ff00] font-bold hover:underline"
                 >
-                  Solicita tu plan a medida aquí
+                  Elegí tu plan aquí
                 </a>
               </span>
             </div>
@@ -1374,6 +1532,39 @@ export default function App() {
                 {(user?.plan || "free").toUpperCase()}
               </span>
             </button>
+            {user && aiUsage ? (
+              <button
+                type="button"
+                title={
+                  aiUsage.limit === null
+                    ? "Respuestas IA ilimitadas"
+                    : `${aiUsage.remaining ?? 0} mensajes disponibles (${aiUsage.used} usados de ${aiUsage.limit})`
+                }
+                onClick={() => setIsPlanModalOpen(true)}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-[11px] font-mono transition-colors ${
+                  aiUsage.limit !== null && (aiUsage.remaining ?? 0) <= 0
+                    ? "bg-rose-500/10 border-rose-500/40 text-rose-300 hover:border-rose-400"
+                    : aiUsage.percent >= 80
+                    ? "bg-amber-500/10 border-amber-500/40 text-amber-300 hover:border-amber-400"
+                    : "bg-[#20242e] border-white/[0.08] text-[#00f2fe] hover:border-[#00f2fe]/50"
+                }`}
+              >
+                <span
+                  className={`size-2 rounded-full ${
+                    aiUsage.limit !== null && (aiUsage.remaining ?? 0) <= 0
+                      ? "bg-rose-400"
+                      : aiUsage.percent >= 80
+                      ? "bg-amber-400"
+                      : "bg-[#00f2fe]"
+                  }`}
+                />
+                <span className="tabular-nums font-bold">
+                  {aiUsage.limit === null
+                    ? "∞ disp."
+                    : `${(aiUsage.remaining ?? 0).toLocaleString("es-AR")} disp.`}
+                </span>
+              </button>
+            ) : null}
             {/* Botón Gestión de Cuentas (ZeroChats style) */}
             <button
               type="button"

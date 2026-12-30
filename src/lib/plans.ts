@@ -12,6 +12,10 @@ export interface PlanConfig {
   /** null = ilimitado */
   maxIgAccounts: number | null;
   maxActiveLeads: number | null;
+  /** Respuestas de IA incluidas por mes calendario (UTC). null = ilimitado. */
+  maxAiRepliesPerMonth: number | null;
+  /** Días de prueba gratuita (solo aplica a "free"). */
+  trialDays?: number;
   highlight?: boolean;
 }
 
@@ -20,36 +24,49 @@ export const PLAN_LIMITS: Record<PlanKey, PlanConfig> = {
     key: "free",
     name: "Free",
     priceUsd: 0,
-    tagline: "Para probar la plataforma",
+    tagline: "7 días de prueba gratis",
     maxIgAccounts: 1,
     maxActiveLeads: 50,
+    maxAiRepliesPerMonth: 100,
+    trialDays: 7,
   },
   starter: {
     key: "starter",
     name: "Starter",
-    priceUsd: 49,
+    priceUsd: 100,
     tagline: "Para negocios que arrancan",
     maxIgAccounts: 1,
     maxActiveLeads: 200,
+    maxAiRepliesPerMonth: 1000,
   },
   pro: {
     key: "pro",
     name: "Pro",
-    priceUsd: 99,
+    priceUsd: 300,
     tagline: "Para negocios en crecimiento",
     maxIgAccounts: 3,
     maxActiveLeads: null,
+    maxAiRepliesPerMonth: 3000,
     highlight: true,
   },
   agencia: {
     key: "agencia",
     name: "Agencia",
-    priceUsd: 249,
+    priceUsd: 500,
     tagline: "Para agencias y equipos",
     maxIgAccounts: null,
     maxActiveLeads: null,
+    maxAiRepliesPerMonth: 10000,
   },
 };
+
+/** Devuelve la configuración del plan o cae a "free" si el valor no es válido. */
+export function getPlanConfig(plan: string | null | undefined): PlanConfig {
+  if (plan && isPlanKey(plan)) {
+    return PLAN_LIMITS[plan];
+  }
+  return PLAN_LIMITS.free;
+}
 
 /**variantes pagas (para el selector de upgrade) */
 export const PAID_PLANS: PlanKey[] = ["starter", "pro", "agencia"];
