@@ -5,14 +5,14 @@ const siteUrl = "https://settingfly.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Settingfly | Asistente Autónomo de Ventas para Instagram",
+  title: "Settingfly | Asistente Virtual con IA para Instagram",
   description:
     "Convierte comentarios y mensajes directos de Instagram en videollamadas agendadas 24/7 con IA cualificada en tiempo real.",
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "Settingfly | Asistente Autónomo de Ventas para Instagram",
+    title: "Settingfly | Asistente Virtual con IA para Instagram",
     description:
       "Convierte comentarios y mensajes directos de Instagram en videollamadas agendadas 24/7 con IA cualificada en tiempo real.",
     url: siteUrl,
@@ -24,13 +24,13 @@ export const metadata: Metadata = {
         url: "/logo-settingfly.png",
         width: 1200,
         height: 630,
-        alt: "Settingfly - AI Sales Setter para Instagram",
+        alt: "Settingfly - Asistente Virtual con IA para Instagram",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Settingfly | Asistente Autónomo de Ventas para Instagram",
+    title: "Settingfly | Asistente Virtual con IA para Instagram",
     description:
       "Convierte comentarios y mensajes directos de Instagram en videollamadas agendadas 24/7 con IA cualificada en tiempo real.",
     images: ["/logo-settingfly.png"],
@@ -50,7 +50,7 @@ const jsonLdData = {
       "url": "https://settingfly.com",
       "logo": "https://settingfly.com/logo-settingfly.png",
       "description":
-        "Plataforma SaaS de Asistentes Setter de IA que cualifican prospectos y agendan videollamadas en piloto automático vía Instagram Direct y comentarios.",
+        "Plataforma SaaS de Asistentes Virtuales con IA que cualifican prospectos y agendan videollamadas en piloto automático vía Instagram Direct y comentarios.",
       "email": "contacto@settingfly.com",
       "telephone": "+54-9-2657-284903",
       "contactPoint": [
@@ -82,7 +82,7 @@ const jsonLdData = {
     {
       "@type": "SoftwareApplication",
       "@id": "https://settingfly.com/#software",
-      "name": "Settingfly Auto-Setter AI",
+      "name": "Settingfly - Asistente Virtual con IA",
       "operatingSystem": "All (Web SaaS)",
       "applicationCategory": "BusinessApplication",
       "offers": {

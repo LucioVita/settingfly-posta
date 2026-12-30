@@ -1,13 +1,17 @@
 // web/src/lib/plans.ts
 // Configuración de planes del SaaS + límites por plan.
-// Los IDs de variant de Lemon Squeezy vienen de variables de entorno.
+// Precios en ARS para MercadoPago (suscripción mensual); USD queda como referencia.
+// Los IDs de variant de Lemon Squeezy vienen de variables de entorno (legacy).
 
 export type PlanKey = "free" | "starter" | "pro" | "agencia";
 
 export interface PlanConfig {
   key: PlanKey;
   name: string;
+  /** Precio de referencia en USD (informativo). */
   priceUsd: number;
+  /** Precio mensual fijo en pesos argentinos (lo que se cobra por MercadoPago). */
+  priceArs: number;
   tagline: string;
   /** null = ilimitado */
   maxIgAccounts: number | null;
@@ -24,6 +28,7 @@ export const PLAN_LIMITS: Record<PlanKey, PlanConfig> = {
     key: "free",
     name: "Free",
     priceUsd: 0,
+    priceArs: 0,
     tagline: "7 días de prueba gratis",
     maxIgAccounts: 1,
     maxActiveLeads: 50,
@@ -34,6 +39,7 @@ export const PLAN_LIMITS: Record<PlanKey, PlanConfig> = {
     key: "starter",
     name: "Starter",
     priceUsd: 100,
+    priceArs: 169900,
     tagline: "Para negocios que arrancan",
     maxIgAccounts: 1,
     maxActiveLeads: 200,
@@ -43,6 +49,7 @@ export const PLAN_LIMITS: Record<PlanKey, PlanConfig> = {
     key: "pro",
     name: "Pro",
     priceUsd: 300,
+    priceArs: 499900,
     tagline: "Para negocios en crecimiento",
     maxIgAccounts: 3,
     maxActiveLeads: null,
@@ -53,6 +60,7 @@ export const PLAN_LIMITS: Record<PlanKey, PlanConfig> = {
     key: "agencia",
     name: "Agencia",
     priceUsd: 500,
+    priceArs: 829900,
     tagline: "Para agencias y equipos",
     maxIgAccounts: null,
     maxActiveLeads: null,
@@ -73,6 +81,11 @@ export const PAID_PLANS: PlanKey[] = ["starter", "pro", "agencia"];
 
 export function isPlanKey(value: string): value is PlanKey {
   return value in PLAN_LIMITS;
+}
+
+/** Formatea un monto en pesos argentinos, ej: 169900 -> "$169.900". */
+export function formatArs(amount: number): string {
+  return `$${Math.round(amount).toLocaleString("es-AR")}`;
 }
 
 /** ID de variante de Lemon Squeezy configurado por .env (se setea en el dashboard de LS) */

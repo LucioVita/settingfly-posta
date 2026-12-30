@@ -53,7 +53,7 @@ export default function TermsOfServicePage() {
               Settingfly es un software como servicio (SaaS) que proporciona herramientas de asistencia y automatización mediante Inteligencia Artificial para la gestión de mensajes directos y comentarios en cuentas profesionales de Instagram.
             </p>
             <p>
-              El usuario es el único responsable de configurar los parámetros de voz, tono, disparadores y límites del Setter IA, asegurándose de que el contenido enviado cumpla con la legislación aplicable y las normativas comunitarias de Meta.
+              El usuario es el único responsable de configurar los parámetros de voz, tono, disparadores y límites del Asistente Virtual con IA, asegurándose de que el contenido enviado cumpla con la legislación aplicable y las normativas comunitarias de Meta.
             </p>
           </section>
 

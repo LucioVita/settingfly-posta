@@ -19,11 +19,15 @@ model User {
   subscriptionEndsAt     DateTime?
   lemonsqueezyCustomerId String?
   lemonsqueezySubId      String?
+  mercadopagoPreapprovalId String?
+  mercadopagoPayerId      String?
   contactRequests        ContactRequest[]
   conversations          Conversation[]
   igAccounts             IgAccount[]
   aiUsage                AiUsage[]
   setterConfig           SetterConfig?
+
+  @@index([mercadopagoPreapprovalId], map: "User_mercadopagoPreapprovalId_idx")
 }
 
 /// Registro de cada respuesta generada por la IA (DeepSeek) para medir consumo y costo real.

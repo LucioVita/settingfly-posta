@@ -48,7 +48,7 @@ export default function PrivacyPolicyPage() {
                 <strong className="text-slate-200">Datos de cuenta y registro:</strong> Nombre, correo electrónico y credenciales cifradas del usuario registrado en la plataforma.
               </li>
               <li>
-                <strong className="text-slate-200">Datos de la API de Meta / Instagram:</strong> Identificador de cuenta comercial de Instagram, nombre de usuario, identificadores de páginas de Facebook vinculadas y tokens de acceso necesarios para la operación autónoma del Setter IA.
+                <strong className="text-slate-200">Datos de la API de Meta / Instagram:</strong> Identificador de cuenta comercial de Instagram, nombre de usuario, identificadores de páginas de Facebook vinculadas y tokens de acceso necesarios para la operación autónoma del Asistente Virtual con IA.
               </li>
               <li>
                 <strong className="text-slate-200">Mensajes e interacciones:</strong> Mensajes directos (DMs) y comentarios públicos recibidos en la cuenta conectada, con el fin exclusivo de generar respuestas conversacionales contextuales mediante IA y detectar el interés del prospecto.
@@ -62,7 +62,7 @@ export default function PrivacyPolicyPage() {
             </h2>
             <p>Los datos recopilados se utilizan estrictamente para:</p>
             <ul className="list-disc pl-5 space-y-1.5 text-slate-400">
-              <li>Permitir que el Setter IA responda mensajes entrantes y comentarios en Instagram en nombre del titular de la cuenta.</li>
+              <li>Permitir que el Asistente Virtual con IA responda mensajes entrantes y comentarios en Instagram en nombre del titular de la cuenta.</li>
               <li>Detectar palabras clave de activación (triggers) y derivar prospectos cualificados hacia enlaces de agenda (Calendly, Cal.com) o WhatsApp.</li>
               <li>Mantener el hilo conversacional temporal para evitar repeticiones y brindar respuestas coherentes.</li>
               <li>Supervisar la salud de la conexión y notificar revocación de permisos o incidencias operativas.</li>
@@ -72,7 +72,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-slate-400">
               <li>
-                <strong className="text-slate-200">DeepSeek:</strong> recibe el texto de los mensajes y comentarios de la conversación para generar la respuesta del Setter IA. No le enviamos tokens de acceso ni credenciales.
+                <strong className="text-slate-200">DeepSeek:</strong> recibe el texto de los mensajes y comentarios de la conversación para generar la respuesta del Asistente Virtual con IA. No le enviamos tokens de acceso ni credenciales.
               </li>
               <li>
                 <strong className="text-slate-200">Hostinger:</strong> proveedor de hosting donde se ejecuta la aplicación y se almacena la base de datos.

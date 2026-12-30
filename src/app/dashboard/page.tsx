@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PLAN_LIMITS, PAID_PLANS, PlanKey } from "@/lib/plans";
+import { PLAN_LIMITS, PAID_PLANS, PlanKey, formatArs } from "@/lib/plans";
 import {
   Sparkles,
   Bot,
@@ -161,7 +161,7 @@ export default function App() {
   // Save loading
   const [isSaving, setIsSaving] = useState(false);
 
-  // Plan / Billing (Lemon Squeezy)
+  // Plan / Billing (MercadoPago)
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [preferredPlan, setPreferredPlan] = useState<string | null>(null);
   const [billingLoading, setBillingLoading] = useState<string | null>(null);
@@ -217,7 +217,7 @@ export default function App() {
     qualificationQ3: "¿Cuentas con presupuesto para invertir en delegar esto si encaja con tu negocio?",
     faqPrice: "Tenemos planes a medida desde $500/mes. En la llamada de 15 min vemos exactamente qué arquitectura te rinde mejor.",
     faqInfo: "Te entiendo perfectamente. Como armamos una solución a medida, en la sesión de 15 min te comparto pantalla y te muestro el embudo funcionando en vivo.",
-    faqTime: "¡Totalmente entendible! Justamente implementamos el setter para liberarte 20h semanales. Si quieres te dejo el link para cuando te liberes.",
+    faqTime: "¡Totalmente entendible! Justamente implementamos el asistente virtual con IA para liberarte 20h semanales. Si quieres te dejo el link para cuando te liberes.",
     noClosedPrices: true,
     noRefundPromises: true,
     disqualifyPolite: true,
@@ -234,6 +234,14 @@ export default function App() {
   // Simulator test message override
   const [simProspectMsg, setSimProspectMsg] = useState("¡Hola! Vi el reel de automatización, ¿me pasan info y precios?");
   const [simSetterOverride, setSimSetterOverride] = useState<string | null>(null);
+
+  const triggerToast = (msg: string, type: "success" | "error" = "success") => {
+    setToastMessage(msg);
+    setToastType(type);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, type === "error" ? 12000 : 3500);
+  };
 
   // Check auth and load config on mount
   useEffect(() => {
@@ -265,6 +273,49 @@ export default function App() {
         console.error("Error loading user session:", e);
       }
 
+      // Si volvió del checkout de MercadoPago, sincronizar el estado real de la suscripción
+      if (typeof window !== "undefined") {
+        const checkoutState = new URLSearchParams(window.location.search).get("checkout");
+        if (checkoutState) {
+          try {
+            const syncRes = await fetch("/api/billing/sync");
+            const syncData = syncRes.ok ? await syncRes.json() : null;
+            if (syncData?.plan) {
+              setUser((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      plan: syncData.plan,
+                      subscriptionStatus: syncData.subscriptionStatus,
+                    }
+                  : prev
+              );
+              if (syncData.plan !== "free" && syncData.subscriptionStatus === "active") {
+                const planName =
+                  PLAN_LIMITS[syncData.plan as PlanKey]?.name ?? syncData.plan;
+                triggerToast(`¡Pago confirmado! Tu plan ${planName} está activo.`, "success");
+              } else if (checkoutState === "success") {
+                triggerToast(
+                  "Pago recibido. Estamos confirmando tu suscripción con MercadoPago...",
+                  "success"
+                );
+              } else if (checkoutState === "pending") {
+                triggerToast("Tu pago quedó pendiente de confirmación.", "success");
+              }
+            }
+            if (checkoutState === "failure") {
+              triggerToast("El pago no se completó. Podés intentarlo de nuevo.", "error");
+            }
+            const url = new URL(window.location.href);
+            url.searchParams.delete("checkout");
+            window.history.replaceState({}, "", url.pathname + url.search);
+            await refreshAiUsage();
+          } catch (e) {
+            console.error("Error sincronizando pago de MercadoPago:", e);
+          }
+        }
+      }
+
       // Cargar métricas desde API real
       try {
         const metricsRes = await fetch("/api/metrics");
@@ -290,7 +341,7 @@ export default function App() {
           setIsPlanModalOpen(true);
           window.history.replaceState({}, "", window.location.pathname);
         } else if (onboarding === "1") {
-          triggerToast("¡Cuenta creada! Completá el formulario para configurar tu setter.", "success");
+          triggerToast("¡Cuenta creada! Completá el formulario para configurar tu asistente virtual con IA.", "success");
           window.history.replaceState({}, "", window.location.pathname);
         }
       }
@@ -356,14 +407,6 @@ export default function App() {
       }
     }
   }, []);
-
-  const triggerToast = (msg: string, type: "success" | "error" = "success") => {
-    setToastMessage(msg);
-    setToastType(type);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, type === "error" ? 12000 : 3500);
-  };
 
   // Save config to MySQL
   const handleSaveConfig = async () => {
@@ -453,7 +496,7 @@ export default function App() {
     }
   };
 
-  // Inicia el checkout en Lemon Squeezy para el plan elegido
+  // Inicia el checkout en MercadoPago para el plan elegido
   const handleUpgrade = async (planKey: string) => {
     if (!user) {
       setIsAuthModalOpen(true);
@@ -944,7 +987,7 @@ export default function App() {
                     "1 cuenta de Instagram",
                     "CRM con 200 leads activos",
                     `${(cfg.maxAiRepliesPerMonth ?? 0).toLocaleString("es-AR")} respuestas IA / mes`,
-                    "Setter IA + simulador",
+                    "Asistente virtual con IA + simulador",
                   ],
                   pro: [
                     "Hasta 3 cuentas de Instagram",
@@ -962,7 +1005,7 @@ export default function App() {
                 const plan = {
                   key: cfg.key,
                   name: cfg.name,
-                  price: cfg.priceUsd,
+                  price: cfg.priceArs,
                   current: (user?.plan || "free") === cfg.key,
                   features: extraFeatures[cfg.key as Exclude<PlanKey, "free">],
                 };
@@ -990,8 +1033,8 @@ export default function App() {
                       ) : null}
                     </div>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-heading font-extrabold text-white">${plan.price}</span>
-                    <span className="text-xs text-slate-500">USD/mes</span>
+                    <span className="text-3xl font-heading font-extrabold text-white">{formatArs(plan.price)}</span>
+                    <span className="text-xs text-slate-500">ARS/mes</span>
                   </div>
                   <ul className="flex flex-col gap-1.5 text-xs text-slate-400 flex-1">
                     {plan.features.map((f) => (
@@ -1023,7 +1066,7 @@ export default function App() {
             </div>
 
             <p className="mt-5 text-[11px] text-slate-500 font-mono text-center">
-              Pago procesado por Lemon Squeezy (merchant of record). El plan se activa al confirmarse el pago.
+              Pago seguro con MercadoPago: suscripción mensual automática en pesos (ARS). El plan se activa al confirmarse el pago.
             </p>
           </div>
         </div>
@@ -1053,7 +1096,7 @@ export default function App() {
               Iniciar Sesión
             </h3>
             <p className="text-xs text-slate-400 text-center mb-6">
-              Accede para gestionar tu Setter IA y sincronizar Instagram.
+              Accede para gestionar tu asistente virtual con IA y sincronizar Instagram.
             </p>
 
             {authError && (
@@ -1192,7 +1235,7 @@ export default function App() {
                 <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 text-center">
                   <InstagramIcon className="size-6 text-amber-400 mx-auto mb-2 opacity-80" />
                   <p className="text-xs text-amber-300 font-medium">No tienes ninguna cuenta de Instagram conectada.</p>
-                  <p className="text-[11px] text-slate-400 mt-1">Conecta tu cuenta para que el Setter IA comience a responder.</p>
+                  <p className="text-[11px] text-slate-400 mt-1">Conecta tu cuenta para que el asistente virtual con IA comience a responder.</p>
                 </div>
               )}
             </div>
@@ -1364,7 +1407,7 @@ export default function App() {
               }`}
             >
               <Bot className={`size-4 ${activeTab === "wizard" ? "text-[#d4ff00]" : "text-slate-400"}`} />
-              <span>Asistente Setter (8 Pasos)</span>
+              <span>Asistente virtual (8 Pasos)</span>
             </button>
 
             <button
@@ -1434,7 +1477,7 @@ export default function App() {
           <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
             <span className="flex items-center gap-1.5 text-xs">
               <InstagramIcon className="size-3.5 text-pink-400" />
-              <span>Cuenta Setter</span>
+              <span>Cuenta conectada</span>
             </span>
             {igAccounts.length > 0 ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
@@ -1488,7 +1531,7 @@ export default function App() {
                 className="w-full mt-1 py-1.5 px-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 hover:border-rose-500/30 text-[11px] font-medium transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]"
               >
                 <Trash2 className="size-3" />
-                <span>Desconectar Setter</span>
+                <span>Desconectar cuenta</span>
               </button>
             </div>
           ) : (
@@ -1651,7 +1694,7 @@ export default function App() {
                     <Sparkles className="size-5 text-slate-950" />
                   </div>
                   <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight">
-                    Configura tu Setter IA en 2 clics
+                    Configura tu asistente virtual con IA en 2 clics
                   </h1>
                   <p className="text-xs md:text-sm text-slate-400 mt-1 max-w-md leading-relaxed">
                     Respuestas fluidas, naturales y sin tecnicismos pesados. Listo para captar leads hoy.
@@ -1730,7 +1773,7 @@ export default function App() {
                               Paso 1: Perfil de tu Negocio
                             </h2>
                             <p className="text-xs text-slate-400">
-                              Cuéntale al setter quién eres para que hable con total naturalidad.
+                              Cuéntale al asistente virtual quién eres para que hable con total naturalidad.
                             </p>
                           </div>
                         </div>
@@ -1785,7 +1828,7 @@ export default function App() {
                               Paso 2: Personalidad y Dialecto
                             </h2>
                             <p className="text-xs text-slate-400">
-                              Define cómo suena tu setter para que se sienta 100% como un miembro del equipo.
+                              Define cómo suena tu asistente virtual para que se sienta 100% como un miembro del equipo.
                             </p>
                           </div>
                         </div>
@@ -1796,7 +1839,7 @@ export default function App() {
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div className="flex flex-col gap-1.5">
-                          <label className="text-xs font-semibold text-slate-300">Nombre del Asistente Setter</label>
+                          <label className="text-xs font-semibold text-slate-300">Nombre del asistente virtual</label>
                           <input
                             type="text"
                             value={config.setterName}
@@ -2017,7 +2060,7 @@ export default function App() {
                               Paso 6: Activadores y Palabras Clave
                             </h2>
                             <p className="text-xs text-slate-400">
-                              Define qué palabras clave e interacciones inician al setter.
+                              Define qué palabras clave e interacciones inician al asistente virtual.
                             </p>
                           </div>
                         </div>
@@ -2153,7 +2196,7 @@ export default function App() {
                             <h2 className="text-[17px] font-heading font-bold text-white tracking-tight">
                               Paso 8: Horarios & Pase a Humanos
                             </h2>
-                            <p className="text-xs text-slate-400">Tú tienes el control total de cuándo responde el setter.</p>
+                            <p className="text-xs text-slate-400">Tú tienes el control total de cuándo responde el asistente virtual.</p>
                           </div>
                         </div>
                       </div>
@@ -2580,7 +2623,7 @@ export default function App() {
               <div className="bg-[#1a1d24] rounded-3xl p-6 border border-white/[0.08] shadow-2xl flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className="text-2xl font-heading font-extrabold text-white tracking-tight">Panel de Métricas & Embudo</h1>
-                  <p className="text-xs text-slate-400 mt-0.5">Rendimiento en tiempo real de tu setter autónomo en Instagram.</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Rendimiento en tiempo real de tu asistente virtual con IA en Instagram.</p>
                 </div>
                 <div className="flex items-center gap-2 bg-[#20242e] px-4 py-2 rounded-full border border-white/[0.08] text-xs font-mono text-slate-300">
                   <Clock className="size-3.5 text-[#d4ff00]" />
@@ -2886,7 +2929,7 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <label className="text-xs font-semibold text-slate-300">Respuesta Generada por el Setter</label>
+                  <label className="text-xs font-semibold text-slate-300">Respuesta generada por el asistente virtual</label>
                   <div className="w-full bg-[#14161b] p-4 rounded-2xl border border-[#00f2fe]/30 text-xs text-[#00f2fe] font-mono leading-relaxed min-h-[120px] whitespace-pre-wrap">
                     {sandboxLoading
                       ? "Generando respuesta con la configuración activa..."

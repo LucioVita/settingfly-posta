@@ -16,7 +16,7 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { PLAN_LIMITS, PlanKey, isPlanKey } from "@/lib/plans";
+import { PLAN_LIMITS, PlanKey, formatArs, isPlanKey } from "@/lib/plans";
 
 function LoginFormContent() {
   const searchParams = useSearchParams();
@@ -72,7 +72,7 @@ function LoginFormContent() {
         setSuccessMessage(
           isPaid
             ? `¡Cuenta creada! Te llevamos a activar el plan ${PLAN_LIMITS[chosen].name}...`
-            : "¡Cuenta creada! Redirigiendo para configurar tu setter..."
+            : "¡Cuenta creada! Redirigiendo para configurar tu asistente virtual con IA..."
         );
         setTimeout(() => {
           window.location.href = isPaid
@@ -126,7 +126,7 @@ function LoginFormContent() {
         {/* Left Side: Value Proposition */}
         <div className="flex-1 flex flex-col gap-6 max-w-xl text-left">
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-heading font-extrabold text-white tracking-tight leading-tight">
-            El Setter Autónomo de Instagram que{" "}
+            El Asistente Virtual con IA de Instagram que{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4ff00] via-[#00f2fe] to-[#ff7a00]">
               agenda clientes
             </span>{" "}
@@ -231,10 +231,10 @@ function LoginFormContent() {
                   Plan elegido
                 </span>
                 <span className="text-sm font-bold text-white">
-                  {selectedPlanConfig.name} · ${selectedPlanConfig.priceUsd}{" "}
+                  {selectedPlanConfig.name} · {formatArs(selectedPlanConfig.priceArs)}{" "}
                   {selectedPlanConfig.trialDays
-                    ? `USD (${selectedPlanConfig.trialDays} días gratis)`
-                    : "USD/mes"}
+                    ? `ARS (${selectedPlanConfig.trialDays} días gratis)`
+                    : "ARS/mes"}
                 </span>
                 <span className="text-[11px] text-slate-300">
                   {(selectedPlanConfig.maxAiRepliesPerMonth ?? 0).toLocaleString("es-AR")} respuestas IA incluidas
@@ -257,9 +257,9 @@ function LoginFormContent() {
             <p className="text-xs text-slate-400 mt-1">
               {mode === "register"
                 ? selectedPlanConfig && selectedPlanConfig.priceUsd > 0
-                  ? "Después de registrarte completás el pago y la configuración de tu setter."
-                  : "Registrate en segundos y completá la configuración de tu setter."
-                : "Ingresa con tus credenciales para administrar tus setters."}
+                  ? "Después de registrarte completás el pago y la configuración de tu asistente virtual con IA."
+                  : "Registrate en segundos y completá la configuración de tu asistente virtual con IA."
+                : "Ingresa con tus credenciales para administrar tus asistentes virtuales con IA."}
             </p>
           </div>
 

@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import InstagramIntegrationBadge from "@/components/InstagramIntegrationBadge";
-import { PLAN_LIMITS, PlanKey } from "@/lib/plans";
+import { PLAN_LIMITS, PlanKey, formatArs } from "@/lib/plans";
 
 function ContactForm({
   message,
@@ -202,7 +202,7 @@ const PLAN_FEATURES: Record<PlanKey, string[]> = {
     "1.000 respuestas IA / mes",
     "1 cuenta de Instagram",
     "CRM con 200 leads activos",
-    "Setter IA + simulador",
+    "Asistente virtual con IA + simulador",
   ],
   pro: [
     "3.000 respuestas IA / mes",
@@ -227,7 +227,7 @@ const FEATURES = [
   },
   {
     icon: Bot,
-    title: "Setter IA 24/7",
+    title: "Asistente virtual con IA 24/7",
     description:
       "Cualifica leads, maneja objeciones y agenda en lenguaje natural. Configura su tono y personalidad sin tocar una línea de código, en cualquier huso horario.",
   },
@@ -241,7 +241,7 @@ const FEATURES = [
     icon: FlaskConical,
     title: "Simulador antes de activar",
     description:
-      "Prueba tu setter en conversaciones de prueba y ajusta sus instrucciones hasta que hable exactamente como quieres. Solo entonces pasa a producción.",
+      "Prueba tu asistente virtual en conversaciones de prueba y ajusta sus instrucciones hasta que hable exactamente como quieres. Solo entonces pasa a producción.",
   },
   {
     icon: Repeat,
@@ -268,7 +268,7 @@ const STEPS = [
   {
     number: "02",
     icon: Sparkles,
-    title: "Configura tu setter",
+    title: "Configura tu asistente virtual con IA",
     description:
       "Le cuentas en lenguaje natural qué vende tu negocio, a quién busca y cómo quieres que hable. Lo pruebas en el simulador y lo activas cuando estés satisfecho.",
   },
@@ -288,7 +288,7 @@ const FAQS = [
   },
   {
     q: "¿Tengo que redactar prompts técnicos o saber de IA?",
-    a: "No. Configuras el setter en lenguaje natural: qué vende tu negocio, quiénes son tus leads y cómo quieres que hable (tono, emojis, dialecto). Lo pruebas en el simulador hasta que suene exactamente como quieres, y recién ahí lo activas.",
+    a: "No. Configuras tu asistente virtual en lenguaje natural: qué vende tu negocio, quiénes son tus leads y cómo quieres que hable (tono, emojis, dialecto). Lo pruebas en el simulador hasta que suene exactamente como quieres, y recién ahí lo activas.",
   },
   {
     q: "¿Puedo tomar el control de una conversación?",
@@ -296,7 +296,7 @@ const FAQS = [
   },
   {
     q: "¿Y si la IA dice algo que no quiero que diga?",
-    a: "Para eso existe el simulador: antes de activar el setter, lo pruebas con conversaciones reales de prueba y ves exactamente qué responde. Ajustas las instrucciones las veces que necesites y solo pasas a producción cuando estés conforme.",
+    a: "Para eso existe el simulador: antes de activar el asistente virtual, lo pruebas con conversaciones reales de prueba y ves exactamente qué responde. Ajustas las instrucciones las veces que necesites y solo pasas a producción cuando estés conforme.",
   },
   {
     q: "¿La IA capta leads por sí sola?",
@@ -308,7 +308,7 @@ const FAQS = [
   },
   {
     q: "¿También hacen asistentes virtuales para WhatsApp?",
-    a: "Sí. Además del setter para Instagram, desarrollamos asistentes virtuales a medida para vender y atender por WhatsApp. Responden consultas 24/7, califican clientes, comparten catálogo, toman pedidos y derivan a una persona cuando hace falta. Es un servicio extra con presupuesto según lo que necesite tu negocio: contanos tu caso en el formulario de contacto.",
+    a: "Sí. Además del asistente virtual con IA para Instagram, desarrollamos asistentes a medida para vender y atender por WhatsApp. Responden consultas 24/7, califican clientes, comparten catálogo, toman pedidos y derivan a una persona cuando hace falta. Es un servicio extra con presupuesto según lo que necesite tu negocio: contanos tu caso en el formulario de contacto.",
   },
 ];
 
@@ -373,7 +373,7 @@ export default function LandingPage() {
         if (typeof mc?.registerTool === "function") {
           mc.registerTool({
             name: "get_settingfly_features",
-            description: "Devuelve el resumen de características del Asistente Setter de Instagram de Settingfly.",
+            description: "Devuelve el resumen de características del Asistente Virtual con IA de Instagram de Settingfly.",
             inputSchema: { type: "object", properties: {} },
             execute: async () => ({
               platform: "Settingfly",
@@ -474,12 +474,12 @@ export default function LandingPage() {
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#00f2fe]/10 text-[#00f2fe] border border-[#00f2fe]/30 shadow-neon-cyan w-fit mx-auto lg:mx-0">
                 <span className="w-2 h-2 rounded-full bg-[#00f2fe] shadow-[0_0_8px_#00f2fe] animate-pulse" />
                 <span className="text-xs font-mono font-bold tracking-wider uppercase">
-                  Setter IA para Instagram
+                  Asistente virtual con IA para Instagram
                 </span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-heading font-extrabold text-white tracking-tight leading-[1.05]">
-                El Setter Autónomo de Instagram que{" "}
+                El Asistente Virtual con IA de Instagram que{" "}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4ff00] via-[#00f2fe] to-[#ff7a00]">
                   agenda clientes
                 </span>{" "}
@@ -542,7 +542,7 @@ export default function LandingPage() {
                 {/* IA reply */}
                 <div className="rounded-2xl rounded-tl-sm bg-[#d4ff00]/10 border border-[#d4ff00]/25 p-4 flex flex-col gap-2">
                   <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[#d4ff00]">
-                    <Bot className="size-3" /> Setter IA respondió
+                    <Bot className="size-3" /> Asistente virtual con IA respondió
                   </span>
                   <p className="text-sm text-slate-200">
                     “¡Buenas! Te escribí por DM con todo” <span className="text-slate-500">· público</span>
@@ -607,14 +607,14 @@ export default function LandingPage() {
             </h2>
             <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
               Más leads diarios, más demanda, y tú como único cuello de botella. Contratar
-              setters humanos significa contratar y capacitar semanas, corregir, volver a
+              vendedores humanos significa contratar y capacitar semanas, corregir, volver a
               explicar… y cuando por fin dominan tu proceso, se van.
             </p>
             <ul className="flex flex-col gap-3 pt-2">
               {[
                 "Responder cada DM personalmente te come el día",
                 "Los leads frios que no respondieron a la primera quedan muertos",
-                "Reclutar y gestionar setters toma más tiempo que el valor que aportan",
+                "Reclutar y gestionar vendedores toma más tiempo que el valor que aportan",
               ].map((pain) => (
                 <li key={pain} className="flex items-start gap-3 text-sm text-slate-300">
                   <span className="mt-1 h-1.5 w-1.5 rounded-full bg-[#ff7a00] shrink-0" />
@@ -631,7 +631,7 @@ export default function LandingPage() {
             {[
               {
                 title: "Sin contratar ni capacitar",
-                desc: "El setter IA aprende tu proceso con tus instrucciones y lo ejecuta tal cual, cada vez, para cada lead.",
+                desc: "El asistente virtual aprende tu proceso con tus instrucciones y lo ejecuta tal cual, cada vez, para cada lead.",
               },
               {
                 title: "Sin horarios ni vacaciones",
@@ -815,11 +815,11 @@ export default function LandingPage() {
                 <>
                   Elegí tu plan y{" "}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#d4ff00] to-[#00f2fe]">
-                    activá tu Setter IA.
+                    activá tu asistente virtual con IA.
                   </span>
                 </>
               }
-              description="Probá Settingfly gratis durante 7 días con 100 respuestas IA, o elegí el plan que acompañe el volumen de tu negocio. Una vez que elegís tu plan y creás tu cuenta, completás la configuración de tu setter."
+              description="Probá Settingfly gratis durante 7 días con 100 respuestas IA, o elegí el plan que acompañe el volumen de tu negocio. Una vez que elegís tu plan y creás tu cuenta, completás la configuración de tu asistente virtual."
             />
 
             <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
@@ -851,13 +851,20 @@ export default function LandingPage() {
                       <p className="text-xs text-slate-400">{plan.tagline}</p>
                     </div>
 
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-4xl font-heading font-extrabold text-white">
-                        ${plan.priceUsd}
-                      </span>
-                      <span className="text-xs text-slate-500 font-mono">
-                        {plan.trialDays ? `USD · ${plan.trialDays} días gratis` : "USD / mes"}
-                      </span>
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-3xl sm:text-4xl font-heading font-extrabold text-white">
+                          {formatArs(plan.priceArs)}
+                        </span>
+                        <span className="text-xs text-slate-500 font-mono">
+                          {plan.trialDays ? `ARS · ${plan.trialDays} días gratis` : "ARS / mes"}
+                        </span>
+                      </div>
+                      {!isFree && (
+                        <span className="text-[11px] text-slate-500 font-mono">
+                          Referencia: USD {plan.priceUsd}/mes
+                        </span>
+                      )}
                     </div>
 
                     <div className="rounded-2xl bg-[#14161b]/70 border border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between">
@@ -898,7 +905,7 @@ export default function LandingPage() {
             </div>
 
             <p className="mt-6 text-center text-xs text-slate-500">
-              En los planes pagos primero completás tu registro y pago seguro (Lemon Squeezy); luego configurás tu setter con tu cuota habilitada.
+              En los planes pagos primero completás tu registro y el pago seguro con MercadoPago (suscripción mensual automática en pesos); luego configurás tu asistente virtual con tu cuota habilitada.
             </p>
 
             {/* Formulario opcional para consultas o mayor volumen */}
@@ -961,7 +968,7 @@ export default function LandingPage() {
             </h2>
             <p className="relative text-sm sm:text-base text-slate-400 max-w-xl">
               Configurar Settingfly toma menos de un día. Conecta tu Instagram y
-              deja que el setter IA trabaje 24/7 por ti.
+              deja que tu asistente virtual trabaje 24/7 por ti.
             </p>
             <Link
               href="/login"

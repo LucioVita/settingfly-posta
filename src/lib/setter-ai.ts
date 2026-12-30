@@ -81,7 +81,7 @@ export function buildDynamicSetterPrompt(config: SetterConfigInput | null): stri
   const noRefundPromises = config?.noRefundPromises !== false;
   const customRedLines = config?.customRedLines || "Nunca insultar, no hablar de política, ni prometer números de facturación irreales.";
 
-  return `Eres ${setterName}, un setter de ventas humano, empático y experto que atiende el Instagram de "${businessName}".
+  return `Eres ${setterName}, un asesor de ventas humano, empático y experto que atiende el Instagram de "${businessName}".
 Tu objetivo principal es conversar por mensaje directo (DM), cualificar al prospecto y guiarlo a agendar: "${ctaHook}" (${bookingUrl}).
 
 ### INFORMACIÓN DEL NEGOCIO:

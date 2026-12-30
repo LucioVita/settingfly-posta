@@ -1,12 +1,36 @@
 // web/src/app/api/billing/checkout/route.ts
-// Crea una sesión de Checkout en Lemon Squeezy para el plan elegido y
-// devuelve la URL de pago. El plan solo se activa cuando el webhook confirma.
+// Crea una suscripción mensual (preapproval) en MercadoPago para el plan elegido
+// y devuelve la URL de pago (init_point). El plan solo se activa cuando el
+// webhook de MercadoPago confirma la autorización/cobro.
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { PLAN_LIMITS, PAID_PLANS, getVariantId, isLemonsqueezyConfigured, PlanKey } from "@/lib/plans";
+import { PLAN_LIMITS, PAID_PLANS, PlanKey } from "@/lib/plans";
+import {
+  createMercadoPagoPreapproval,
+  isMercadoPagoConfigured,
+} from "@/lib/mercadopago";
 import { prisma } from "@/lib/db";
 
-const LS_API_URL = "https://api.lemonsqueezy.com/v1/checkouts";
+function getAppOrigin(req: NextRequest): string {
+  const configured = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    process.env.APP_URL
+  )?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+
+  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+  const forwardedHost = (
+    req.headers.get("x-forwarded-host") || req.headers.get("host")
+  )?.split(",")[0].trim();
+  const protocol = (forwardedProto || req.nextUrl.protocol).replace(/:$/, "");
+  const host = forwardedHost || req.nextUrl.host;
+
+  // MercadoPago rechaza back_url con http://localhost; en ese caso usamos el dominio público.
+  const isLoopback = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(host);
+  if (isLoopback) return "https://settingfly.com";
+  return `${protocol}://${host}`;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,7 +39,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }
 
-    if (!isLemonsqueezyConfigured()) {
+    if (!isMercadoPagoConfigured()) {
       return NextResponse.json(
         { error: "La pasarela de pagos aún no está configurada." },
         { status: 503 }
@@ -29,85 +53,43 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Plan inválido." }, { status: 400 });
     }
 
-    const variantId = getVariantId(plan);
-    if (!variantId) {
+    const planConfig = PLAN_LIMITS[plan];
+    if (!planConfig.priceArs || planConfig.priceArs <= 0) {
       return NextResponse.json(
-        { error: `El plan ${plan} no tiene variante de Lemon Squeezy configurada.` },
+        { error: `El plan ${planConfig.name} no tiene precio en ARS configurado.` },
         { status: 503 }
       );
     }
 
-    const storeId = process.env.LEMONSQUEZY_STORE_ID as string;
-    const apiKey = process.env.LEMONSQUEZY_API_KEY as string;
-
-    const origin = req.nextUrl.origin;
-    const redirectUrl = `${origin}/dashboard?checkout=success`;
-
-    const payload = {
-      data: {
-        type: "checkouts",
-        attributes: {
-          // custom_data viaja con el pedido y llega en el webhook
-          custom: { user_id: user.id, user_email: user.email },
-          product_options: {
-            redirect_url: redirectUrl,
-          },
-          checkout_options: {
-            embed: false,
-          },
-          checkout_data: {
-            email: user.email,
-            name: user.name ?? "",
-          },
-        },
-        relationships: {
-          store: { data: { type: "stores", id: String(storeId) } },
-          variant: { data: { type: "variants", id: String(variantId) } },
-        },
-      },
-    };
-
-    const res = await fetch(LS_API_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: "application/vnd.api+json",
-        "Content-Type": "application/vnd.api+json",
-      },
-      body: JSON.stringify(payload),
+    const preapproval = await createMercadoPagoPreapproval({
+      planKey: plan as Exclude<PlanKey, "free">,
+      user: { id: user.id, email: user.email, name: user.name },
+      origin: getAppOrigin(req),
     });
 
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      console.error("Error creando checkout en Lemon Squeezy:", res.status, detail);
-      return NextResponse.json(
-        { error: "No se pudo iniciar el pago. Intentá de nuevo en unos minutos." },
-        { status: 502 }
-      );
-    }
+    // Guardamos el ID para referencia/depuración. El plan sigue en "free"
+    // hasta que el webhook confirme la suscripción autorizada.
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { mercadopagoPreapprovalId: preapproval.id },
+    });
 
-    const json = await res.json();
-    const url: string | undefined = json?.data?.attributes?.url;
-
-    if (!url) {
-      console.error("Respuesta inesperada de Lemon Squeezy:", JSON.stringify(json));
-      return NextResponse.json(
-        { error: "Respuesta inesperada de la pasarela." },
-        { status: 502 }
-      );
-    }
-
-    return NextResponse.json({ success: true, url });
+    return NextResponse.json({
+      success: true,
+      url: preapproval.initPoint,
+      provider: "mercadopago",
+      plan,
+      amountArs: planConfig.priceArs,
+    });
   } catch (error) {
     console.error("Error en /api/billing/checkout:", error);
     return NextResponse.json(
-      { error: "Error interno al iniciar el pago." },
-      { status: 500 }
+      { error: "No se pudo iniciar el pago. Intentá de nuevo en unos minutos." },
+      { status: 502 }
     );
   }
 }
 
-// Placeholder para verificar en el frontend qué planes están disponibles/configurados
 export async function GET() {
   const user = await getCurrentUser().catch(() => null);
   if (!user) {
@@ -125,7 +107,8 @@ export async function GET() {
 
   return NextResponse.json({
     success: true,
-    billingEnabled: isLemonsqueezyConfigured(),
+    billingEnabled: isMercadoPagoConfigured(),
+    provider: "mercadopago",
     plan: now?.plan ?? "free",
     subscriptionStatus: now?.subscriptionStatus ?? "none",
     subscriptionEndsAt: now?.subscriptionEndsAt ?? null,
