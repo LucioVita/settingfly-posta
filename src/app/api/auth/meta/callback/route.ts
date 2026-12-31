@@ -10,6 +10,19 @@ interface FacebookPage {
   connected_instagram_account?: { id: string; username?: string };
 }
 
+interface GranularScope {
+  scope: string;
+  target_ids?: string[];
+}
+
+interface DebugTokenResponse {
+  data?: {
+    is_valid?: boolean;
+    scopes?: string[];
+    granular_scopes?: GranularScope[];
+  };
+}
+
 const GRAPH = "https://graph.facebook.com/v21.0";
 
 /** GET a Graph API. Devuelve null si Meta responde error (queda logueado para diagnóstico). */
@@ -114,26 +127,79 @@ export async function GET(request: Request) {
     for (const page of accountsData?.data ?? []) addPage(page);
     console.log(`[Meta callback] /me/accounts: ${accountsData?.data?.length ?? 0} páginas`);
 
-    // 4.b) Portafolios de negocio: owned_pages / client_pages
+    // 4.b) Fallback vía debug_token → granular_scopes (Páginas seleccionadas en el diálogo de Meta
+    //      que a veces no aparecen en /me/accounts con Nueva experiencia de páginas / Portafolio)
+    let grantedPerms: string[] | null = null;
+    let granularScopes: GranularScope[] = [];
+    let pageTargetIds: string[] = [];
+
     if (pages.length === 0) {
-      const bizData = await graphGet<{
-        data?: Array<{
-          owned_pages?: { data?: FacebookPage[] };
-          client_pages?: { data?: FacebookPage[] };
-        }>;
-      }>(
-        "me/businesses?fields=id,name,owned_pages{id,name,access_token,instagram_business_account{id,username}},client_pages{id,name,access_token,instagram_business_account{id,username}}",
-        longUserToken
+      const appAccessToken = `${appId}|${appSecret}`;
+      const debugData = await graphGet<DebugTokenResponse>(
+        `debug_token?input_token=${encodeURIComponent(longUserToken)}`,
+        appAccessToken
       );
-      for (const biz of bizData?.data ?? []) {
-        for (const page of [...(biz.owned_pages?.data ?? []), ...(biz.client_pages?.data ?? [])]) {
-          addPage(page);
+      granularScopes = debugData?.data?.granular_scopes ?? [];
+
+      const pageScopeNames = new Set([
+        "pages_show_list",
+        "pages_read_engagement",
+        "pages_manage_metadata",
+      ]);
+      const targetIdSet = new Set<string>();
+      for (const gs of granularScopes) {
+        if (pageScopeNames.has(gs.scope)) {
+          for (const id of gs.target_ids ?? []) {
+            if (id) targetIdSet.add(id);
+          }
         }
       }
-      console.log(`[Meta callback] /me/businesses: ${pages.length} páginas acumuladas`);
+      pageTargetIds = Array.from(targetIdSet);
+
+      for (const pageId of pageTargetIds) {
+        const page = await graphGet<FacebookPage>(
+          `${pageId}?fields=id,name,access_token,instagram_business_account{id,username},connected_instagram_account{id,username}`,
+          longUserToken
+        );
+        if (page?.id) addPage(page);
+      }
+      console.log(
+        `[Meta callback] debug_token granular_scopes: ${pageTargetIds.length} page target_ids, ${pages.length} páginas acumuladas`
+      );
     }
 
-    // 4.c) Página(s) configurada(s) explícitamente por variable de entorno (opcional)
+    // 4.c) Portafolios de negocio: owned_pages / client_pages (solo si business_management está concedido)
+    if (pages.length === 0) {
+      const perms = await graphGet<{ data?: Array<{ permission: string; status: string }> }>(
+        "me/permissions",
+        longUserToken
+      );
+      grantedPerms = (perms?.data ?? [])
+        .filter((p) => p.status === "granted")
+        .map((p) => p.permission);
+
+      if (grantedPerms.includes("business_management")) {
+        const bizData = await graphGet<{
+          data?: Array<{
+            owned_pages?: { data?: FacebookPage[] };
+            client_pages?: { data?: FacebookPage[] };
+          }>;
+        }>(
+          "me/businesses?fields=id,name,owned_pages{id,name,access_token,instagram_business_account{id,username},connected_instagram_account{id,username}},client_pages{id,name,access_token,instagram_business_account{id,username},connected_instagram_account{id,username}}",
+          longUserToken
+        );
+        for (const biz of bizData?.data ?? []) {
+          for (const page of [...(biz.owned_pages?.data ?? []), ...(biz.client_pages?.data ?? [])]) {
+            addPage(page);
+          }
+        }
+        console.log(`[Meta callback] /me/businesses: ${pages.length} páginas acumuladas`);
+      } else {
+        console.log("[Meta callback] Omitiendo /me/businesses: business_management no concedido");
+      }
+    }
+
+    // 4.d) Página(s) configurada(s) explícitamente por variable de entorno (opcional)
     if (pages.length === 0) {
       const fallbackIds = (process.env.META_FALLBACK_PAGE_IDS || process.env.META_PAGE_ID || "")
         .split(",")
@@ -181,19 +247,46 @@ export async function GET(request: Request) {
     const pagesWithIg = pages.filter((page) => page.instagram_business_account?.id);
 
     if (pages.length === 0) {
-      // Diagnóstico sólo en logs; al usuario le damos un mensaje claro.
-      const perms = await graphGet<{ data?: Array<{ permission: string; status: string }> }>(
-        "me/permissions",
-        longUserToken
-      );
+      if (grantedPerms === null) {
+        const perms = await graphGet<{ data?: Array<{ permission: string; status: string }> }>(
+          "me/permissions",
+          longUserToken
+        );
+        grantedPerms = (perms?.data ?? [])
+          .filter((p) => p.status === "granted")
+          .map((p) => p.permission);
+      }
+
+      const igScopeTargets = granularScopes
+        .filter((gs) => gs.scope.startsWith("instagram_") && (gs.target_ids?.length ?? 0) > 0)
+        .map((gs) => `${gs.scope}:${gs.target_ids!.join(",")}`);
+
       console.warn(
         "[Meta callback] Sin páginas. Permisos:",
-        (perms?.data ?? []).filter((p) => p.status === "granted").map((p) => p.permission)
+        grantedPerms,
+        "| page_targets:",
+        pageTargetIds,
+        "| ig_targets:",
+        igScopeTargets
       );
+
+      let userMessage: string;
+      if (!grantedPerms.includes("pages_show_list")) {
+        userMessage =
+          "No se concedió el permiso para ver tus Páginas de Facebook (pages_show_list). Volvé a conectar y aceptá todos los permisos.";
+      } else if (pageTargetIds.length === 0 && !grantedPerms.includes("business_management")) {
+        userMessage =
+          "Meta no nos compartió ninguna Página de Facebook. Al reconectar, tocá \"Editar configuración\" y marcá la Página vinculada a tu Instagram. Si tu Página está dentro de un Portafolio Comercial (Meta Business Suite), puede requerir el permiso business_management.";
+      } else if (pageTargetIds.length > 0) {
+        userMessage =
+          "Detectamos tu Página en los permisos de Meta, pero no pudimos leerla con tu usuario actual. Verificá que tengas control total de la Página y volvé a conectar.";
+      } else {
+        userMessage =
+          "No encontramos ninguna Página de Facebook asociada a tu cuenta. Verificá que tu Instagram sea Business o Creator y que esté vinculado a una Página que administrás.";
+      }
+
       return NextResponse.redirect(
-        `${appUrl}/dashboard?meta_error=${encodeURIComponent(
-          "No encontramos ninguna Página de Facebook asociada a tu cuenta. Verificá que tu Instagram sea Business o Creator y que esté vinculado a una Página que administrás."
-        )}`
+        `${appUrl}/dashboard?meta_error=${encodeURIComponent(userMessage)}`
       );
     }
 
