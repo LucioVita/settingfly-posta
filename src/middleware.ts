@@ -46,9 +46,23 @@ export function middleware(request: NextRequest) {
     });
   }
 
+  // Protección de rutas privadas: redirige a /login si no hay cookie de sesión
+  const protectedPaths = ["/dashboard", "/crm"];
+  const isProtected = protectedPaths.some(
+    (p) => pathname === p || pathname.startsWith(p + "/")
+  );
+  if (isProtected) {
+    const token = request.cookies.get("autosetter_token")?.value;
+    if (!token) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("next", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/"],
+  matcher: ["/", "/dashboard/:path*", "/crm/:path*"],
 };

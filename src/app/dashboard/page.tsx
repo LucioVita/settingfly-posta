@@ -3,14 +3,13 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PLAN_LIMITS, PAID_PLANS, PlanKey, formatArs } from "@/lib/plans";
+import { PLAN_LIMITS, PAID_PLANS, PlanKey, formatArs, formatUsd } from "@/lib/plans";
 import {
   Sparkles,
   Bot,
   Layers,
   BarChart3,
   MessageSquare,
-  FlaskConical,
   Calculator,
   Save,
   CheckCircle2,
@@ -71,7 +70,7 @@ function WhatsAppIcon({ className = "size-4" }: { className?: string }) {
 export default function App() {
   // Navigation
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"wizard" | "campaigns" | "metrics" | "inbox" | "posts" | "sandbox">("wizard");
+  const [activeTab, setActiveTab] = useState<"wizard" | "campaigns" | "metrics" | "inbox" | "posts">("wizard");
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   // Auth state
@@ -128,8 +127,7 @@ export default function App() {
   const [inboxSending, setInboxSending] = useState(false);
 
   // Sandbox state
-  const [sandboxReply, setSandboxReply] = useState("");
-  const [sandboxLoading, setSandboxLoading] = useState(false);
+
 
   // Instagram accounts state (Multi-tenant ZeroChats style)
   const [igAccounts, setIgAccounts] = useState<
@@ -161,10 +159,26 @@ export default function App() {
   // Save loading
   const [isSaving, setIsSaving] = useState(false);
 
-  // Plan / Billing (MercadoPago)
+  // Plan / Billing (MercadoPago para Argentina / Payoneer para Exterior)
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [preferredPlan, setPreferredPlan] = useState<string | null>(null);
   const [billingLoading, setBillingLoading] = useState<string | null>(null);
+  const [billingRegion, setBillingRegion] = useState<"AR" | "INTL">("AR");
+
+  useEffect(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      const isArgentina =
+        tz.startsWith("America/Argentina") ||
+        tz === "America/Buenos_Aires" ||
+        tz === "America/Cordoba" ||
+        tz === "America/Rosario" ||
+        tz === "America/Mendoza";
+      setBillingRegion(isArgentina ? "AR" : "INTL");
+    } catch {
+      setBillingRegion("AR");
+    }
+  }, []);
 
   // Consumo de IA del mes actual (respuestas, cupo y costo estimado)
   const [aiUsage, setAiUsage] = useState<{
@@ -231,9 +245,7 @@ export default function App() {
     aiEnabled: true,
   });
 
-  // Simulator test message override
-  const [simProspectMsg, setSimProspectMsg] = useState("¡Hola! Vi el reel de automatización, ¿me pasan info y precios?");
-  const [simSetterOverride, setSimSetterOverride] = useState<string | null>(null);
+
 
   const triggerToast = (msg: string, type: "success" | "error" = "success") => {
     setToastMessage(msg);
@@ -490,7 +502,7 @@ export default function App() {
       await fetch("/api/auth/logout", { method: "POST" });
       setUser(null);
       setIgAccounts([]);
-      triggerToast("Sesión cerrada.");
+      window.location.href = "/";
     } catch {
       triggerToast("Error al cerrar sesión.", "error");
     }
@@ -691,36 +703,6 @@ export default function App() {
       triggerToast("Error de conexión al enviar el mensaje.", "error");
     } finally {
       setInboxSending(false);
-    }
-  };
-
-  /* ---------------------------- Sandbox real ---------------------------- */
-
-  const handleRunSandbox = async () => {
-    if (!simProspectMsg.trim() || sandboxLoading) return;
-    setSandboxLoading(true);
-    setSandboxReply("");
-    try {
-      const res = await fetch("/api/setter/simulate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          config,
-          messages: [{ role: "user", content: simProspectMsg.trim() }],
-          userMessage: simProspectMsg.trim(),
-        }),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.reply) {
-        setSandboxReply(data.reply);
-        refreshAiUsage();
-      } else {
-        triggerToast(data?.error || "No se pudo generar la respuesta.", "error");
-      }
-    } catch {
-      triggerToast("Error de conexión al simular.", "error");
-    } finally {
-      setSandboxLoading(false);
     }
   };
 
@@ -979,6 +961,33 @@ export default function App() {
               );
             })()}
 
+            <div className="mb-5 flex justify-center">
+              <div className="inline-flex rounded-full bg-[#14161b] border border-white/[0.1] p-1 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setBillingRegion("AR")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                    billingRegion === "AR"
+                      ? "bg-[#d4ff00] text-[#14161b]"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  Argentina (ARS · MercadoPago)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingRegion("INTL")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                    billingRegion === "INTL"
+                      ? "bg-[#00f2fe] text-[#14161b]"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  Exterior (USD · Payoneer)
+                </button>
+              </div>
+            </div>
+
             <div className="grid md:grid-cols-3 gap-4">
               {PAID_PLANS.map((planKey) => {
                 const cfg = PLAN_LIMITS[planKey];
@@ -1005,7 +1014,9 @@ export default function App() {
                 const plan = {
                   key: cfg.key,
                   name: cfg.name,
-                  price: cfg.priceArs,
+                  priceArs: cfg.priceArs,
+                  priceUsd: cfg.priceUsd,
+                  payoneerUrl: cfg.payoneerUrl,
                   current: (user?.plan || "free") === cfg.key,
                   features: extraFeatures[cfg.key as Exclude<PlanKey, "free">],
                 };
@@ -1033,8 +1044,12 @@ export default function App() {
                       ) : null}
                     </div>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-heading font-extrabold text-white">{formatArs(plan.price)}</span>
-                    <span className="text-xs text-slate-500">ARS/mes</span>
+                    <span className="text-3xl font-heading font-extrabold text-white">
+                      {billingRegion === "AR" ? formatArs(plan.priceArs) : formatUsd(plan.priceUsd)}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {billingRegion === "AR" ? "ARS/mes" : "USD/mes"}
+                    </span>
                   </div>
                   <ul className="flex flex-col gap-1.5 text-xs text-slate-400 flex-1">
                     {plan.features.map((f) => (
@@ -1049,6 +1064,16 @@ export default function App() {
                       <Check className="size-4" />
                       Plan activo
                     </span>
+                  ) : billingRegion === "INTL" && plan.payoneerUrl ? (
+                    <a
+                      href={plan.payoneerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full font-bold text-sm transition-shadow bg-[#00f2fe] text-[#14161b] hover:shadow-lg"
+                    >
+                      Pagar con Payoneer
+                      <ChevronRight className="size-4" />
+                    </a>
                   ) : (
                     <button
                       type="button"
@@ -1066,7 +1091,9 @@ export default function App() {
             </div>
 
             <p className="mt-5 text-[11px] text-slate-500 font-mono text-center">
-              Pago seguro con MercadoPago: suscripción mensual automática en pesos (ARS). El plan se activa al confirmarse el pago.
+              {billingRegion === "AR"
+                ? "Pago seguro con MercadoPago: suscripción mensual automática en pesos (ARS). El plan se activa al confirmarse el pago."
+                : "Pago seguro con Payoneer en dólares (USD) para clientes fuera de Argentina. Al pagar, indicá tu email de registro en Settingfly para activar tu plan."}
             </p>
           </div>
         </div>
@@ -1458,17 +1485,6 @@ export default function App() {
               <span>Publicaciones y comentarios</span>
             </button>
 
-            <button
-              onClick={() => setActiveTab("sandbox")}
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition-all font-medium text-xs text-left ${
-                activeTab === "sandbox"
-                  ? "bg-[#202530] text-white font-semibold border border-[#d4ff00]/40 shadow-[0_0_15px_-3px_rgba(212,255,0,0.15)] ring-1 ring-[#d4ff00]/20"
-                  : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
-              }`}
-            >
-              <FlaskConical className={`size-4 ${activeTab === "sandbox" ? "text-[#d4ff00]" : "text-slate-400"}`} />
-              <span>Simulador Sandbox</span>
-            </button>
           </nav>
         </div>
 
@@ -2888,68 +2904,6 @@ export default function App() {
           {/* VIEW: PUBLICACIONES Y COMENTARIOS */}
           {activeTab === "posts" && <PostsAndComments />}
 
-          {/* VIEW 5: SIMULADOR SANDBOX */}
-          {activeTab === "sandbox" && (
-            <div className="max-w-[1200px] mx-auto bg-[#1a1d24] p-8 rounded-3xl border border-white/[0.08] flex flex-col gap-6 shadow-2xl">
-              <div className="flex items-center gap-3 pb-4 border-b border-white/[0.08]">
-                <div className="w-10 h-10 rounded-2xl bg-[#00f2fe]/15 text-[#00f2fe] flex items-center justify-center border border-[#00f2fe]/30 font-bold">
-                  <FlaskConical className="size-5" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-heading font-bold text-white">Simulador Sandbox de Pruebas</h2>
-                  <p className="text-xs text-slate-400">
-                    Interactúa con el motor de IA usando la configuración activa sin enviar mensajes a Instagram.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="flex flex-col gap-3">
-                  <label className="text-xs font-semibold text-slate-300">Mensaje del Prospecto (Entrada)</label>
-                  <textarea
-                    rows={4}
-                    value={simProspectMsg}
-                    onChange={(e) => setSimProspectMsg(e.target.value)}
-                    className="w-full bg-[#14161b] p-4 rounded-2xl border border-white/10 text-xs text-white focus:outline-none focus:border-[#00f2fe] resize-none"
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setSimProspectMsg("¿Cuánto cobran por el servicio?")}
-                      className="px-3 py-1.5 rounded-full bg-[#20242e] text-[11px] text-slate-300 hover:text-white border border-white/5"
-                    >
-                      Probar Pregunta de Precio
-                    </button>
-                    <button
-                      onClick={() => setSimProspectMsg("No tengo presupuesto en este momento")}
-                      className="px-3 py-1.5 rounded-full bg-[#20242e] text-[11px] text-slate-300 hover:text-white border border-white/5"
-                    >
-                      Probar Descalificación
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-3">
-                  <label className="text-xs font-semibold text-slate-300">Respuesta generada por el asistente virtual</label>
-                  <div className="w-full bg-[#14161b] p-4 rounded-2xl border border-[#00f2fe]/30 text-xs text-[#00f2fe] font-mono leading-relaxed min-h-[120px] whitespace-pre-wrap">
-                    {sandboxLoading
-                      ? "Generando respuesta con la configuración activa..."
-                      : sandboxReply || "Todavía no generaste una respuesta. Escribí un mensaje y tocá \"Simular respuesta\"."}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleRunSandbox}
-                    disabled={!simProspectMsg.trim() || sandboxLoading}
-                    className="self-start px-5 py-2.5 rounded-full bg-[#00f2fe] hover:bg-[#00d8e6] text-[#14161b] text-xs font-extrabold uppercase tracking-wide transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    {sandboxLoading ? "Simulando..." : "Simular respuesta"}
-                  </button>
-                  <p className="text-[10px] text-slate-500">
-                    La simulación usa la configuración activa y no envía nada a Instagram.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
         </main>
       </div>
     </div>
